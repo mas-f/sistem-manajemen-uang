@@ -1,0 +1,305 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum WalletType {
+  CASH
+  BANK
+  EWALLET
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum DebtType {
+  PAYABLE
+  RECEIVABLE
+}
+
+enum DebtStatus {
+  ACTIVE
+  SETTLED
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+// ============================================================================
+// Auth.js v5 (@auth/prisma-adapter)
+// ============================================================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+
+  accounts       Account[]
+  sessions       Session[]
+  wallets        Wallet[]
+  categories     Category[]
+  transactions   Transaction[]
+  monthlyBudgets MonthlyBudget[]
+  debts          Debt[]
+  debtPayments   DebtPayment[]
+  recurringRules RecurringRule[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ============================================================================
+// Core Finance (MVP)
+// ============================================================================
+
+model Wallet {
+  id             String     @id @default(cuid())
+  userId         String
+  name           String
+  type           WalletType
+  institution    String?
+  initialBalance BigInt     @default(0)
+  isArchived     Boolean    @default(false)
+  sortOrder      Int        @default(0)
+
+  user                  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions          Transaction[]   @relation("PrimaryWallet")
+  incomingTransfers     Transaction[]   @relation("DestinationWallet")
+  recurringSourceRules  RecurringRule[] @relation("RecurringSourceWallet")
+  recurringDestRules    RecurringRule[] @relation("RecurringDestinationWallet")
+  initialDebts          Debt[]          @relation("DebtInitialWallet")
+  debtPayments          DebtPayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, isArchived, sortOrder])
+}
+
+model Category {
+  id         String       @id @default(cuid())
+  userId     String
+  name       String
+  type       CategoryType
+  icon       String       @default("tag")
+  isArchived Boolean      @default(false)
+  isDefault  Boolean      @default(false)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]
+  monthlyBudgets MonthlyBudget[]
+  recurringRules RecurringRule[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name, type])
+  @@index([userId, type, isArchived])
+}
+
+model Transaction {
+  id                      String          @id @default(cuid())
+  userId                  String
+  type                    TransactionType
+  amount                  BigInt
+  adminFee                BigInt          @default(0)
+  walletId                String
+  destinationWalletId     String?
+  categoryId              String?
+  note                    String?
+  occurredAt              DateTime
+  recurringRuleId         String?
+  recurringOccurrenceDate DateTime?
+  debtId                  String?         @unique
+  debtPaymentId           String?         @unique
+  excludeFromStats        Boolean         @default(false)
+
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet            Wallet         @relation("PrimaryWallet", fields: [walletId], references: [id], onDelete: Restrict)
+  destinationWallet Wallet?        @relation("DestinationWallet", fields: [destinationWalletId], references: [id], onDelete: Restrict)
+  category          Category?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  recurringRule     RecurringRule? @relation(fields: [recurringRuleId], references: [id], onDelete: SetNull)
+  debt              Debt?          @relation("DebtInitialTransaction", fields: [debtId], references: [id], onDelete: SetNull)
+  debtPayment       DebtPayment?   @relation(fields: [debtPaymentId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([recurringRuleId, recurringOccurrenceDate])
+  @@index([userId, occurredAt(sort: Desc)])
+  @@index([userId, walletId, occurredAt])
+  @@index([userId, destinationWalletId, occurredAt])
+  @@index([userId, categoryId, occurredAt])
+  @@index([userId, type, occurredAt])
+}
+
+// ============================================================================
+// Monthly Budgeting
+// ============================================================================
+
+model MonthlyBudget {
+  id          String @id @default(cuid())
+  userId      String
+  categoryId  String
+  year        Int
+  month       Int
+  limitAmount BigInt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, categoryId, year, month])
+  @@index([userId, year, month])
+}
+
+// ============================================================================
+// Debts & Receivables
+// ============================================================================
+
+model Debt {
+  id               String     @id @default(cuid())
+  userId           String
+  type             DebtType
+  counterpartyName String
+  principalAmount  BigInt
+  dueDate          DateTime?
+  note             String?
+  status           DebtStatus @default(ACTIVE)
+  initialWalletId  String?
+
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  initialWallet      Wallet?       @relation("DebtInitialWallet", fields: [initialWalletId], references: [id], onDelete: SetNull)
+  initialTransaction Transaction?  @relation("DebtInitialTransaction")
+  payments           DebtPayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status, dueDate])
+  @@index([userId, type, status])
+}
+
+model DebtPayment {
+  id       String   @id @default(cuid())
+  userId   String
+  debtId   String
+  amount   BigInt
+  walletId String?
+  paidAt   DateTime
+  note     String?
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  debt        Debt         @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  wallet      Wallet?      @relation(fields: [walletId], references: [id], onDelete: SetNull)
+  transaction Transaction?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, debtId, paidAt])
+}
+
+// ============================================================================
+// Recurring Transactions
+// ============================================================================
+
+model RecurringRule {
+  id                  String              @id @default(cuid())
+  userId              String
+  title               String
+  type                TransactionType
+  amount              BigInt
+  adminFee            BigInt              @default(0)
+  walletId            String
+  destinationWalletId String?
+  categoryId          String?
+  frequency           RecurrenceFrequency
+  interval            Int                 @default(1)
+  startDate           DateTime
+  nextRunDate         DateTime
+  endDate             DateTime?
+  isActive            Boolean             @default(true)
+  note                String?
+
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet            Wallet        @relation("RecurringSourceWallet", fields: [walletId], references: [id], onDelete: Restrict)
+  destinationWallet Wallet?       @relation("RecurringDestinationWallet", fields: [destinationWalletId], references: [id], onDelete: Restrict)
+  category          Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  transactions      Transaction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, isActive, nextRunDate])
+  @@index([isActive, nextRunDate])
+}
