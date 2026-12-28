@@ -2,6 +2,10 @@ import { TransactionType, WalletType } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import { serializeMoney } from "@/lib/money";
 import { getWalletsWithBalances } from "@/lib/wallets";
+import {
+  getDashboardBudgetAlerts,
+  type MonthlyBudgetItem,
+} from "@/lib/budgets";
 import type { TransactionRecord } from "@/lib/transactions";
 import {
   formatJakartaMonthYear,
@@ -28,6 +32,7 @@ export interface DashboardData {
   monthlyNet: number;
   wallets: WalletSummary[];
   recentTransactions: RecentTransactionItem[];
+  budgetAlerts: MonthlyBudgetItem[];
 }
 
 export async function getDashboardData(userId: string): Promise<DashboardData> {
@@ -40,6 +45,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
     monthlyStatsAgg,
     monthlyTransferFeeAgg,
     recentRaw,
+    budgetAlerts,
   ] = await Promise.all([
     getWalletsWithBalances(userId),
     prisma.transaction.groupBy({
@@ -81,6 +87,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
         category: { select: { name: true } },
       },
     }),
+    getDashboardBudgetAlerts(userId),
   ]);
 
   let monthlyIncomeBigInt = BigInt(0);
@@ -127,5 +134,6 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
       balance: wallet.balance,
     })),
     recentTransactions,
+    budgetAlerts,
   };
 }

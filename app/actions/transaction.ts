@@ -138,6 +138,7 @@ export async function createTransactionAction(
     revalidatePath("/");
     revalidatePath("/riwayat");
     revalidatePath("/dompet");
+    revalidatePath("/anggaran");
     return { ok: true };
   } catch (error) {
     console.error("Gagal mencatat transaksi:", error);
@@ -218,6 +219,7 @@ export async function updateTransactionAction(
     revalidatePath("/");
     revalidatePath("/riwayat");
     revalidatePath("/dompet");
+    revalidatePath("/anggaran");
     return { ok: true };
   } catch (error) {
     console.error("Gagal memperbarui transaksi:", error);
@@ -252,6 +254,7 @@ export async function deleteTransactionAction(
     revalidatePath("/");
     revalidatePath("/riwayat");
     revalidatePath("/dompet");
+    revalidatePath("/anggaran");
     return { ok: true };
   } catch (error) {
     console.error("Gagal menghapus transaksi:", error);

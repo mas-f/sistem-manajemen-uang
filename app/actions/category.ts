@@ -23,6 +23,7 @@ function revalidateAllCategoryPaths() {
   revalidatePath("/kategori");
   revalidatePath("/riwayat");
   revalidatePath("/dompet");
+  revalidatePath("/anggaran");
 }
 
 export async function createCategoryAction(

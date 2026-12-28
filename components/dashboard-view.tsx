@@ -324,70 +324,131 @@ export function DashboardView({
           )}
         </section>
 
-        {/* Rail Samping: Daftar Dompet */}
-        <section aria-labelledby="heading-dompet" className="lg:col-span-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2
-              id="heading-dompet"
-              className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
-            >
-              Dompet
-            </h2>
-            <Link
-              href="/dompet"
-              className="text-xs font-medium text-slate-600 transition-colors hover:text-slate-900"
-            >
-              Kelola
-            </Link>
-          </div>
+        {/* Rail Samping: Daftar Dompet & Perhatian Anggaran */}
+        <div className="space-y-8 lg:col-span-4">
+          <section aria-labelledby="heading-dompet">
+            <div className="mb-3 flex items-center justify-between">
+              <h2
+                id="heading-dompet"
+                className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
+              >
+                Dompet
+              </h2>
+              <Link
+                href="/dompet"
+                className="text-xs font-medium text-slate-600 transition-colors hover:text-slate-900"
+              >
+                Kelola
+              </Link>
+            </div>
 
-          {data.wallets.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-8 text-center">
-              <p className="text-sm font-medium text-slate-900">
-                Belum ada dompet
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Tambahkan dompet tunai, rekening bank, atau e-wallet untuk mulai
-                mencatat saldo.
-              </p>
-              <div className="mt-4">
-                <Link
-                  href="/dompet"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-50"
+            {data.wallets.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-8 text-center">
+                <p className="text-sm font-medium text-slate-900">
+                  Belum ada dompet
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Tambahkan dompet tunai, rekening bank, atau e-wallet untuk
+                  mulai mencatat saldo.
+                </p>
+                <div className="mt-4">
+                  <Link
+                    href="/dompet"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <Plus className="size-3.5" strokeWidth={1.75} />
+                    <span>Tambah dompet</span>
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+                {data.wallets.map((wallet) => (
+                  <li
+                    key={wallet.id}
+                    className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <WalletTypeIcon type={wallet.type} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-slate-900">
+                          {wallet.name}
+                        </p>
+                        <p className="truncate text-xs text-slate-500">
+                          {wallet.institution
+                            ? `${WALLET_TYPE_LABEL[wallet.type]} · ${wallet.institution}`
+                            : WALLET_TYPE_LABEL[wallet.type]}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums text-slate-900">
+                      {formatRupiah(wallet.balance)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Ringkasan Singkat Anggaran Mendekati / Melewati Batas (hanya tampil jika ada) */}
+          {data.budgetAlerts.length > 0 ? (
+            <section aria-labelledby="heading-anggaran-alert">
+              <div className="mb-3 flex items-center justify-between">
+                <h2
+                  id="heading-anggaran-alert"
+                  className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
                 >
-                  <Plus className="size-3.5" strokeWidth={1.75} />
-                  <span>Tambah dompet</span>
+                  Perhatian anggaran
+                </h2>
+                <Link
+                  href="/anggaran"
+                  className="text-xs font-medium text-slate-600 transition-colors hover:text-slate-900"
+                >
+                  Lihat semua
                 </Link>
               </div>
-            </div>
-          ) : (
-            <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-              {data.wallets.map((wallet) => (
-                <li
-                  key={wallet.id}
-                  className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <WalletTypeIcon type={wallet.type} />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">
-                        {wallet.name}
-                      </p>
-                      <p className="truncate text-xs text-slate-500">
-                        {wallet.institution
-                          ? `${WALLET_TYPE_LABEL[wallet.type]} · ${wallet.institution}`
-                          : WALLET_TYPE_LABEL[wallet.type]}
-                      </p>
+
+              <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+                {data.budgetAlerts.map((item) => (
+                  <li key={item.id} className="space-y-2 px-4 py-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium text-slate-900">
+                        {item.categoryName}
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 font-mono text-xs font-medium tabular-nums",
+                          item.status === "exceeded"
+                            ? "text-rose-700"
+                            : "text-amber-700"
+                        )}
+                      >
+                        {item.percentage}%
+                      </span>
                     </div>
-                  </div>
-                  <span className="shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums text-slate-900">
-                    {formatRupiah(wallet.balance)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={cn(
+                          "h-full rounded-full",
+                          item.status === "exceeded"
+                            ? "bg-rose-700"
+                            : "bg-amber-700"
+                        )}
+                        style={{ width: `${Math.min(item.percentage, 100)}%` }}
+                      />
+                    </div>
+
+                    <p className="font-mono text-xs tabular-nums text-slate-500">
+                      {formatRupiah(item.spentAmount)} /{" "}
+                      {formatRupiah(item.limitAmount)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
       </div>
 
       {/* Modal Tambah / Edit Transaksi */}
