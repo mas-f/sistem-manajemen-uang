@@ -44,7 +44,7 @@ const DESKTOP_NAV = [
   { href: "/dompet", label: "Dompet", icon: Wallet, ready: true },
   { href: "/kategori", label: "Kategori", icon: Tag, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: true },
-  { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: false },
+  { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: true },
   { href: "/berulang", label: "Berulang", icon: Repeat, ready: false },
   { href: "/laporan", label: "Laporan", icon: BarChart3, ready: false },
 ] as const;
@@ -52,7 +52,7 @@ const DESKTOP_NAV = [
 const MOBILE_MORE_NAV = [
   { href: "/kategori", label: "Kategori", icon: Tag, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: true },
-  { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: false },
+  { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: true },
   { href: "/berulang", label: "Berulang", icon: Repeat, ready: false },
   { href: "/laporan", label: "Laporan", icon: BarChart3, ready: false },
 ] as const;
