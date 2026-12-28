@@ -6,6 +6,7 @@ import {
   getDashboardBudgetAlerts,
   type MonthlyBudgetItem,
 } from "@/lib/budgets";
+import { syncDueRecurringRules } from "@/lib/recurring";
 import type { TransactionRecord } from "@/lib/transactions";
 import {
   formatJakartaMonthYear,
@@ -36,6 +37,8 @@ export interface DashboardData {
 }
 
 export async function getDashboardData(userId: string): Promise<DashboardData> {
+  await syncDueRecurringRules(userId);
+
   const { year, month } = getJakartaYearMonth();
   const { start, end } = getJakartaMonthRange(year, month);
   const periodLabel = formatJakartaMonthYear(year, month);

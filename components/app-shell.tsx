@@ -45,7 +45,7 @@ const DESKTOP_NAV = [
   { href: "/kategori", label: "Kategori", icon: Tag, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: true },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: true },
-  { href: "/berulang", label: "Berulang", icon: Repeat, ready: false },
+  { href: "/berulang", label: "Berulang", icon: Repeat, ready: true },
   { href: "/laporan", label: "Laporan", icon: BarChart3, ready: false },
 ] as const;
 
@@ -53,7 +53,7 @@ const MOBILE_MORE_NAV = [
   { href: "/kategori", label: "Kategori", icon: Tag, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: true },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: true },
-  { href: "/berulang", label: "Berulang", icon: Repeat, ready: false },
+  { href: "/berulang", label: "Berulang", icon: Repeat, ready: true },
   { href: "/laporan", label: "Laporan", icon: BarChart3, ready: false },
 ] as const;
 

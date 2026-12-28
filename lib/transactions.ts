@@ -7,6 +7,7 @@ import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { serializeMoney } from "@/lib/money";
 import { ensureDefaultCategories } from "@/lib/seed-categories";
+import { syncDueRecurringRules } from "@/lib/recurring";
 import {
   formatJakartaMonthYear,
   getJakartaDateKey,
@@ -110,6 +111,8 @@ export async function getHistoryPageData(
   userId: string,
   params: HistoryFilterParams = {}
 ): Promise<HistoryPageData> {
+  await syncDueRecurringRules(userId);
+
   const nowJakarta = getJakartaYearMonth();
   const year =
     params.year && params.year >= 2000 && params.year <= 2100
