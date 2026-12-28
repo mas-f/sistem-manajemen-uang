@@ -14,6 +14,7 @@ import {
   PieChart,
   Plus,
   Repeat,
+  Tag,
   Wallet,
   X,
 } from "lucide-react";
@@ -41,6 +42,7 @@ const DESKTOP_NAV = [
   { href: "/", label: "Beranda", icon: Home, ready: true },
   { href: "/riwayat", label: "Riwayat", icon: ArrowLeftRight, ready: true },
   { href: "/dompet", label: "Dompet", icon: Wallet, ready: true },
+  { href: "/kategori", label: "Kategori", icon: Tag, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: false },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: false },
   { href: "/berulang", label: "Berulang", icon: Repeat, ready: false },
@@ -48,6 +50,7 @@ const DESKTOP_NAV = [
 ] as const;
 
 const MOBILE_MORE_NAV = [
+  { href: "/kategori", label: "Kategori", icon: Tag, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: false },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: false },
   { href: "/berulang", label: "Berulang", icon: Repeat, ready: false },
@@ -353,6 +356,26 @@ export function AppShell({
           <div className="divide-y divide-slate-200 border-y border-slate-200">
             {MOBILE_MORE_NAV.map((item) => {
               const Icon = item.icon;
+              if (item.ready) {
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    tabIndex={moreOpen ? 0 : -1}
+                    onClick={() => setMoreOpen(false)}
+                    className={cn(
+                      "flex min-h-12 items-center gap-3 text-sm transition-colors",
+                      isActive
+                        ? "font-medium text-slate-900"
+                        : "text-slate-700 hover:text-slate-900"
+                    )}
+                  >
+                    <Icon className="size-4" strokeWidth={1.5} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              }
               return (
                 <div
                   key={item.href}
