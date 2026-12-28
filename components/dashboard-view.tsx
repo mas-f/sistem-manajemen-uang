@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -293,9 +294,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
             >
               Dompet
             </h2>
-            <span className="text-xs text-slate-500">
-              {data.wallets.length} aktif
-            </span>
+            <Link
+              href="/dompet"
+              className="text-xs font-medium text-slate-600 transition-colors hover:text-slate-900"
+            >
+              Kelola
+            </Link>
           </div>
 
           {data.wallets.length === 0 ? (
@@ -307,6 +311,15 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 Tambahkan dompet tunai, rekening bank, atau e-wallet untuk mulai
                 mencatat saldo.
               </p>
+              <div className="mt-4">
+                <Link
+                  href="/dompet"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                >
+                  <Plus className="size-3.5" strokeWidth={1.75} />
+                  <span>Tambah dompet</span>
+                </Link>
+              </div>
             </div>
           ) : (
             <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">

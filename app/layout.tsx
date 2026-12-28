@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, IBM_Plex_Mono } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const inter = Inter({
@@ -44,6 +45,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full bg-slate-50 font-sans text-slate-900">
         {children}
+        <Toaster
+          theme="light"
+          position="top-right"
+          toastOptions={{
+            className:
+              "!rounded-md !border !border-slate-200 !bg-white !text-slate-900 !shadow-none !font-sans !text-sm",
+          }}
+        />
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import { TransactionType, WalletType } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import { serializeMoney } from "@/lib/money";
+import { getWalletsWithBalances } from "@/lib/wallets";
 import {
   formatJakartaMonthYear,
   getJakartaMonthRange,
@@ -43,38 +44,12 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   const periodLabel = formatJakartaMonthYear(year, month);
 
   const [
-    wallets,
-    primaryAgg,
-    incomingTransferAgg,
+    walletsOverview,
     monthlyStatsAgg,
     monthlyTransferFeeAgg,
     recentRaw,
   ] = await Promise.all([
-    prisma.wallet.findMany({
-      where: { userId, isArchived: false },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        type: true,
-        institution: true,
-        initialBalance: true,
-      },
-    }),
-    prisma.transaction.groupBy({
-      by: ["walletId", "type"],
-      where: { userId },
-      _sum: { amount: true, adminFee: true },
-    }),
-    prisma.transaction.groupBy({
-      by: ["destinationWalletId"],
-      where: {
-        userId,
-        type: TransactionType.TRANSFER,
-        destinationWalletId: { not: null },
-      },
-      _sum: { amount: true },
-    }),
+    getWalletsWithBalances(userId),
     prisma.transaction.groupBy({
       by: ["type"],
       where: {
@@ -113,43 +88,6 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
     }),
   ]);
 
-  const deltaByWallet = new Map<string, bigint>();
-
-  for (const row of primaryAgg) {
-    const current = deltaByWallet.get(row.walletId) ?? BigInt(0);
-    const amount = row._sum.amount ?? BigInt(0);
-    const fee = row._sum.adminFee ?? BigInt(0);
-
-    if (row.type === TransactionType.INCOME) {
-      deltaByWallet.set(row.walletId, current + amount);
-    } else if (row.type === TransactionType.EXPENSE) {
-      deltaByWallet.set(row.walletId, current - amount);
-    } else if (row.type === TransactionType.TRANSFER) {
-      deltaByWallet.set(row.walletId, current - amount - fee);
-    }
-  }
-
-  for (const row of incomingTransferAgg) {
-    if (!row.destinationWalletId) continue;
-    const current = deltaByWallet.get(row.destinationWalletId) ?? BigInt(0);
-    const amount = row._sum.amount ?? BigInt(0);
-    deltaByWallet.set(row.destinationWalletId, current + amount);
-  }
-
-  let totalBalanceBigInt = BigInt(0);
-  const walletSummaries: WalletSummary[] = wallets.map((wallet) => {
-    const balance =
-      wallet.initialBalance + (deltaByWallet.get(wallet.id) ?? BigInt(0));
-    totalBalanceBigInt += balance;
-    return {
-      id: wallet.id,
-      name: wallet.name,
-      type: wallet.type,
-      institution: wallet.institution,
-      balance: serializeMoney(balance),
-    };
-  });
-
   let monthlyIncomeBigInt = BigInt(0);
   let monthlyExpenseBigInt = BigInt(0);
 
@@ -178,11 +116,17 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
 
   return {
     periodLabel,
-    totalBalance: serializeMoney(totalBalanceBigInt),
+    totalBalance: walletsOverview.totalBalance,
     monthlyIncome: serializeMoney(monthlyIncomeBigInt),
     monthlyExpense: serializeMoney(monthlyExpenseBigInt),
     monthlyNet: serializeMoney(monthlyIncomeBigInt - monthlyExpenseBigInt),
-    wallets: walletSummaries,
+    wallets: walletsOverview.wallets.map((wallet) => ({
+      id: wallet.id,
+      name: wallet.name,
+      type: wallet.type,
+      institution: wallet.institution,
+      balance: wallet.balance,
+    })),
     recentTransactions,
   };
 }

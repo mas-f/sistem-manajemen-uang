@@ -37,7 +37,7 @@ interface AppShellProps {
 const DESKTOP_NAV = [
   { href: "/", label: "Beranda", icon: Home, ready: true },
   { href: "/riwayat", label: "Riwayat", icon: ArrowLeftRight, ready: false },
-  { href: "/dompet", label: "Dompet", icon: Wallet, ready: false },
+  { href: "/dompet", label: "Dompet", icon: Wallet, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: false },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: false },
   { href: "/berulang", label: "Berulang", icon: Repeat, ready: false },
@@ -274,13 +274,18 @@ export function AppShell({
             </button>
           </div>
 
-          <span
-            aria-disabled="true"
-            className="flex min-h-11 flex-col items-center justify-center gap-1 text-[11px] text-slate-400"
+          <Link
+            href="/dompet"
+            className={cn(
+              "flex min-h-11 flex-col items-center justify-center gap-1 text-[11px]",
+              pathname === "/dompet"
+                ? "font-medium text-slate-900"
+                : "text-slate-500"
+            )}
           >
             <Wallet className="size-4" strokeWidth={1.5} />
             <span>Dompet</span>
-          </span>
+          </Link>
 
           <button
             type="button"
