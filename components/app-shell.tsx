@@ -46,7 +46,7 @@ const DESKTOP_NAV = [
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: true },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: true },
   { href: "/berulang", label: "Berulang", icon: Repeat, ready: true },
-  { href: "/laporan", label: "Laporan", icon: BarChart3, ready: false },
+  { href: "/laporan", label: "Laporan", icon: BarChart3, ready: true },
 ] as const;
 
 const MOBILE_MORE_NAV = [
@@ -54,7 +54,7 @@ const MOBILE_MORE_NAV = [
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: true },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: true },
   { href: "/berulang", label: "Berulang", icon: Repeat, ready: true },
-  { href: "/laporan", label: "Laporan", icon: BarChart3, ready: false },
+  { href: "/laporan", label: "Laporan", icon: BarChart3, ready: true },
 ] as const;
 
 function getInitials(name: string | null, email: string | null): string {
