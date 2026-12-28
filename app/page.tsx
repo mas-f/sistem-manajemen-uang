@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getDashboardData } from "@/lib/dashboard";
+import { getTransactionFormOptions } from "@/lib/transactions";
 import { AppShell } from "@/components/app-shell";
 import { DashboardView } from "@/components/dashboard-view";
 import { DashboardSkeleton } from "@/components/dashboard-skeleton";
@@ -13,7 +14,10 @@ async function AuthenticatedDashboard() {
     redirect("/login");
   }
 
-  const data = await getDashboardData(session.user.id);
+  const [data, formOptions] = await Promise.all([
+    getDashboardData(session.user.id),
+    getTransactionFormOptions(session.user.id),
+  ]);
 
   return (
     <AppShell
@@ -25,8 +29,9 @@ async function AuthenticatedDashboard() {
       }}
       pageTitle="Beranda"
       periodLabel={data.periodLabel}
+      formOptions={formOptions}
     >
-      <DashboardView data={data} />
+      <DashboardView data={data} formOptions={formOptions} />
     </AppShell>
   );
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownLeft,
@@ -9,9 +12,11 @@ import {
   Smartphone,
 } from "lucide-react";
 import type { DashboardData, RecentTransactionItem } from "@/lib/dashboard";
+import type { TransactionFormOptions } from "@/lib/transactions";
 import { formatRupiah, formatSignedRupiah } from "@/lib/money";
 import { formatJakartaDayHeader, getJakartaDateKey } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { TransactionFormModal } from "@/components/transaction-form-modal";
 
 const WALLET_TYPE_LABEL = {
   CASH: "Tunai",
@@ -96,8 +101,29 @@ function groupTransactionsByDay(
   return Array.from(groups.values());
 }
 
-export function DashboardView({ data }: { data: DashboardData }) {
+export function DashboardView({
+  data,
+  formOptions,
+}: {
+  data: DashboardData;
+  formOptions: TransactionFormOptions;
+}) {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<RecentTransactionItem | null>(
+    null
+  );
+
   const groupedTransactions = groupTransactionsByDay(data.recentTransactions);
+
+  function openCreateModal() {
+    setEditingTx(null);
+    setModalOpen(true);
+  }
+
+  function openEditModal(tx: RecentTransactionItem) {
+    setEditingTx(tx);
+    setModalOpen(true);
+  }
 
   return (
     <div className="space-y-8 md:space-y-10">
@@ -111,9 +137,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
         </div>
         <button
           type="button"
-          disabled
-          title="Form pencatatan transaksi hadir di tahap berikutnya"
-          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={openCreateModal}
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
         >
           <Plus className="size-4" strokeWidth={1.75} />
           <span>Catat transaksi</span>
@@ -186,11 +211,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
             >
               Transaksi terbaru
             </h2>
-            <span className="text-xs text-slate-500">
-              {data.recentTransactions.length > 0
-                ? `${data.recentTransactions.length} catatan terakhir`
-                : "Belum ada catatan"}
-            </span>
+            <Link
+              href="/riwayat"
+              className="text-xs font-medium text-slate-600 transition-colors hover:text-slate-900"
+            >
+              Lihat semua
+            </Link>
           </div>
 
           {groupedTransactions.length === 0 ? (
@@ -199,9 +225,19 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 Belum ada transaksi di bulan ini
               </p>
               <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
-                Mulai dengan menambahkan dompet pertama, lalu catat uang masuk,
-                keluar, atau transfer harian Anda.
+                Catat uang masuk, pengeluaran harian, atau transfer antar dompet
+                Anda sekarang.
               </p>
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+                >
+                  <Plus className="size-4" strokeWidth={1.75} />
+                  <span>Catat transaksi</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -245,36 +281,39 @@ export function DashboardView({ data }: { data: DashboardData }) {
                       }
 
                       return (
-                        <li
-                          key={tx.id}
-                          className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-slate-50 md:h-[52px]"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <TransactionIcon type={tx.type} />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-slate-900">
-                                {title}
-                              </p>
-                              {metaParts.length > 0 ? (
-                                <p className="truncate text-xs text-slate-500">
-                                  {metaParts.join(" · ")}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <span
-                            className={cn(
-                              "shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums",
-                              tx.type === "INCOME"
-                                ? "text-emerald-700"
-                                : tx.type === "EXPENSE"
-                                  ? "text-rose-700"
-                                  : "text-slate-600"
-                            )}
+                        <li key={tx.id}>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(tx)}
+                            className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-slate-50 md:h-[52px]"
                           >
-                            {formatSignedRupiah(tx.amount, tx.type)}
-                          </span>
+                            <div className="flex min-w-0 items-center gap-3">
+                              <TransactionIcon type={tx.type} />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {title}
+                                </p>
+                                {metaParts.length > 0 ? (
+                                  <p className="truncate text-xs text-slate-500">
+                                    {metaParts.join(" · ")}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <span
+                              className={cn(
+                                "shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums",
+                                tx.type === "INCOME"
+                                  ? "text-emerald-700"
+                                  : tx.type === "EXPENSE"
+                                    ? "text-rose-700"
+                                    : "text-slate-600"
+                              )}
+                            >
+                              {formatSignedRupiah(tx.amount, tx.type)}
+                            </span>
+                          </button>
                         </li>
                       );
                     })}
@@ -350,6 +389,17 @@ export function DashboardView({ data }: { data: DashboardData }) {
           )}
         </section>
       </div>
+
+      {/* Modal Tambah / Edit Transaksi */}
+      <TransactionFormModal
+        open={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingTx(null);
+        }}
+        options={formOptions}
+        editingTransaction={editingTx}
+      />
     </div>
   );
 }

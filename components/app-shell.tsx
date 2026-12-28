@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signOutUser } from "@/app/actions/auth";
+import type { TransactionFormOptions } from "@/lib/transactions";
+import { TransactionFormModal } from "@/components/transaction-form-modal";
 
 export interface AppUser {
   id: string;
@@ -31,12 +33,13 @@ interface AppShellProps {
   user: AppUser;
   pageTitle: string;
   periodLabel?: string;
+  formOptions?: TransactionFormOptions;
   children: ReactNode;
 }
 
 const DESKTOP_NAV = [
   { href: "/", label: "Beranda", icon: Home, ready: true },
-  { href: "/riwayat", label: "Riwayat", icon: ArrowLeftRight, ready: false },
+  { href: "/riwayat", label: "Riwayat", icon: ArrowLeftRight, ready: true },
   { href: "/dompet", label: "Dompet", icon: Wallet, ready: true },
   { href: "/anggaran", label: "Anggaran", icon: PieChart, ready: false },
   { href: "/utang-piutang", label: "Utang & Piutang", icon: HandCoins, ready: false },
@@ -87,11 +90,13 @@ export function AppShell({
   user,
   pageTitle,
   periodLabel,
+  formOptions,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [quickTxOpen, setQuickTxOpen] = useState(false);
   const [isSigningOut, startSignOut] = useTransition();
 
   useEffect(() => {
@@ -138,9 +143,9 @@ export function AppShell({
 
           <button
             type="button"
-            disabled
-            title="Form pencatatan transaksi hadir di tahap berikutnya"
-            className="flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-slate-900 px-3 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={!formOptions}
+            onClick={() => setQuickTxOpen(true)}
+            className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-slate-900 px-3 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Plus className="size-4" strokeWidth={1.75} />
             <span>Catat transaksi</span>
@@ -254,21 +259,26 @@ export function AppShell({
             <span>Beranda</span>
           </Link>
 
-          <span
-            aria-disabled="true"
-            className="flex min-h-11 flex-col items-center justify-center gap-1 text-[11px] text-slate-400"
+          <Link
+            href="/riwayat"
+            className={cn(
+              "flex min-h-11 flex-col items-center justify-center gap-1 text-[11px]",
+              pathname === "/riwayat"
+                ? "font-medium text-slate-900"
+                : "text-slate-500"
+            )}
           >
             <ArrowLeftRight className="size-4" strokeWidth={1.5} />
             <span>Riwayat</span>
-          </span>
+          </Link>
 
           <div className="flex items-center justify-center">
             <button
               type="button"
-              disabled
+              disabled={!formOptions}
+              onClick={() => setQuickTxOpen(true)}
               aria-label="Catat transaksi"
-              title="Form pencatatan transaksi hadir di tahap berikutnya"
-              className="flex size-10 items-center justify-center rounded-md bg-slate-900 text-white disabled:opacity-60"
+              className="flex size-10 cursor-pointer items-center justify-center rounded-md bg-slate-900 text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Plus className="size-5" strokeWidth={1.75} />
             </button>
@@ -450,6 +460,14 @@ export function AppShell({
           </div>
         </div>
       </div>
+      {/* Modal Catat Transaksi Cepat */}
+      {formOptions ? (
+        <TransactionFormModal
+          open={quickTxOpen}
+          onClose={() => setQuickTxOpen(false)}
+          options={formOptions}
+        />
+      ) : null}
     </div>
   );
 }

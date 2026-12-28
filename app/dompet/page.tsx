@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getWalletsWithBalances } from "@/lib/wallets";
+import { getTransactionFormOptions } from "@/lib/transactions";
 import { AppShell } from "@/components/app-shell";
 import { WalletsView } from "@/components/wallets-view";
 import { WalletsSkeleton } from "@/components/wallets-skeleton";
@@ -18,9 +19,12 @@ async function AuthenticatedWallets() {
     redirect("/login");
   }
 
-  const overview = await getWalletsWithBalances(session.user.id, {
-    includeArchived: true,
-  });
+  const [overview, formOptions] = await Promise.all([
+    getWalletsWithBalances(session.user.id, {
+      includeArchived: true,
+    }),
+    getTransactionFormOptions(session.user.id),
+  ]);
 
   return (
     <AppShell
@@ -32,6 +36,7 @@ async function AuthenticatedWallets() {
       }}
       pageTitle="Dompet"
       periodLabel={`${overview.wallets.length} aktif`}
+      formOptions={formOptions}
     >
       <WalletsView overview={overview} />
     </AppShell>

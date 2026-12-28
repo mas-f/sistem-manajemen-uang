@@ -2,8 +2,10 @@ import { TransactionType, WalletType } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import { serializeMoney } from "@/lib/money";
 import { getWalletsWithBalances } from "@/lib/wallets";
+import type { TransactionRecord } from "@/lib/transactions";
 import {
   formatJakartaMonthYear,
+  getJakartaDateKey,
   getJakartaMonthRange,
   getJakartaYearMonth,
 } from "@/lib/date";
@@ -16,17 +18,7 @@ export interface WalletSummary {
   balance: number;
 }
 
-export interface RecentTransactionItem {
-  id: string;
-  type: TransactionType;
-  amount: number;
-  adminFee: number;
-  note: string | null;
-  occurredAt: string;
-  walletName: string;
-  destinationWalletName: string | null;
-  categoryName: string | null;
-}
+export type RecentTransactionItem = TransactionRecord;
 
 export interface DashboardData {
   periodLabel: string;
@@ -79,6 +71,9 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
         type: true,
         amount: true,
         adminFee: true,
+        walletId: true,
+        destinationWalletId: true,
+        categoryId: true,
         note: true,
         occurredAt: true,
         wallet: { select: { name: true } },
@@ -107,11 +102,15 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
     type: tx.type,
     amount: serializeMoney(tx.amount),
     adminFee: serializeMoney(tx.adminFee),
+    walletId: tx.walletId,
+    walletName: tx.wallet.name,
+    destinationWalletId: tx.destinationWalletId,
+    destinationWalletName: tx.destinationWallet?.name ?? null,
+    categoryId: tx.categoryId,
+    categoryName: tx.category?.name ?? null,
     note: tx.note,
     occurredAt: tx.occurredAt.toISOString(),
-    walletName: tx.wallet.name,
-    destinationWalletName: tx.destinationWallet?.name ?? null,
-    categoryName: tx.category?.name ?? null,
+    occurredDateKey: getJakartaDateKey(tx.occurredAt),
   }));
 
   return {
