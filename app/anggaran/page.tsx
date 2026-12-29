@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getMonthlyBudgetsData } from "@/lib/budgets";
 import { getTransactionFormOptions } from "@/lib/transactions";
+import { formatJakartaMonthYear, getJakartaYearMonth } from "@/lib/date";
 import { AppShell } from "@/components/app-shell";
 import { BudgetsView } from "@/components/budgets-view";
 import { BudgetsSkeleton } from "@/components/budgets-skeleton";
+import { ContentLoadingSpinner } from "@/components/content-loading-spinner";
 
 export const metadata: Metadata = {
   title: "Anggaran",
@@ -15,6 +17,19 @@ export const metadata: Metadata = {
 interface BudgetSearchParams {
   year?: string;
   month?: string;
+}
+
+async function BudgetsContent({
+  userId,
+  year,
+  month,
+}: {
+  userId: string;
+  year: number;
+  month: number;
+}) {
+  const data = await getMonthlyBudgetsData(userId, { year, month });
+  return <BudgetsView data={data} />;
 }
 
 async function AuthenticatedBudgets({
@@ -27,17 +42,25 @@ async function AuthenticatedBudgets({
     redirect("/login");
   }
 
-  const sp = await searchParams;
-  const parsedYear = sp.year ? Number.parseInt(sp.year, 10) : undefined;
-  const parsedMonth = sp.month ? Number.parseInt(sp.month, 10) : undefined;
-
-  const [data, formOptions] = await Promise.all([
-    getMonthlyBudgetsData(session.user.id, {
-      year: Number.isFinite(parsedYear) ? parsedYear : undefined,
-      month: Number.isFinite(parsedMonth) ? parsedMonth : undefined,
-    }),
+  const [sp, formOptions] = await Promise.all([
+    searchParams,
     getTransactionFormOptions(session.user.id),
   ]);
+
+  const nowJakarta = getJakartaYearMonth();
+  const parsedYear = sp.year ? Number.parseInt(sp.year, 10) : NaN;
+  const parsedMonth = sp.month ? Number.parseInt(sp.month, 10) : NaN;
+
+  const year =
+    Number.isFinite(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100
+      ? parsedYear
+      : nowJakarta.year;
+  const month =
+    Number.isFinite(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
+      ? parsedMonth
+      : nowJakarta.month;
+
+  const periodLabel = formatJakartaMonthYear(year, month);
 
   return (
     <AppShell
@@ -48,10 +71,15 @@ async function AuthenticatedBudgets({
         image: session.user.image ?? null,
       }}
       pageTitle="Anggaran"
-      periodLabel={data.periodLabel}
+      periodLabel={periodLabel}
       formOptions={formOptions}
     >
-      <BudgetsView data={data} />
+      <Suspense
+        key={`${year}-${month}`}
+        fallback={<ContentLoadingSpinner label="Memuat data anggaran..." />}
+      >
+        <BudgetsContent userId={session.user.id} year={year} month={month} />
+      </Suspense>
     </AppShell>
   );
 }

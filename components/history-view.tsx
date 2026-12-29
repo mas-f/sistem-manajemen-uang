@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDownLeft,
@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   Plus,
   RotateCcw,
   Search,
@@ -97,6 +98,7 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
   const [searchInput, setSearchInput] = useState(initialFilters.search);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<TransactionRecord | null>(null);
+  const [isFiltering, startFilterTransition] = useTransition();
   const isFirstSearchRender = useRef(true);
 
   function updateQuery(updates: Record<string, string | null>) {
@@ -109,8 +111,10 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
       }
     }
     const queryString = params.toString();
-    router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-      scroll: false,
+    startFilterTransition(() => {
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+        scroll: false,
+      });
     });
   }
 
@@ -270,10 +274,17 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {/* Pencarian Catatan */}
           <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
-              strokeWidth={1.5}
-            />
+            {isFiltering ? (
+              <Loader2
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-slate-600"
+                strokeWidth={1.75}
+              />
+            ) : (
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+                strokeWidth={1.5}
+              />
+            )}
             <input
               type="search"
               value={searchInput}
@@ -332,23 +343,55 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
           </select>
         </div>
 
-        {hasActiveFilters ? (
+        {hasActiveFilters || isFiltering ? (
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Menampilkan {data.totalCount} transaksi sesuai filter</span>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex cursor-pointer items-center gap-1 font-medium text-slate-700 hover:text-slate-900"
-            >
-              <RotateCcw className="size-3" strokeWidth={1.5} />
-              <span>Reset filter</span>
-            </button>
+            <span className="inline-flex items-center gap-2">
+              {isFiltering ? (
+                <>
+                  <Loader2
+                    className="size-3.5 animate-spin text-slate-600"
+                    strokeWidth={1.75}
+                  />
+                  <span>Memuat hasil...</span>
+                </>
+              ) : (
+                `Menampilkan ${data.totalCount} transaksi sesuai filter`
+              )}
+            </span>
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                disabled={isFiltering}
+                onClick={handleResetFilters}
+                className="inline-flex cursor-pointer items-center gap-1 font-medium text-slate-700 hover:text-slate-900 disabled:opacity-50"
+              >
+                <RotateCcw className="size-3" strokeWidth={1.5} />
+                <span>Reset filter</span>
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
 
       {/* Daftar Transaksi Dikelompokkan Per Tanggal */}
-      {grouped.length === 0 ? (
+      <div className="relative">
+        {isFiltering ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-slate-50/60 pt-16 backdrop-blur-[1px]"
+          >
+            <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700">
+              <Loader2
+                className="size-4 animate-spin text-slate-700"
+                strokeWidth={1.75}
+              />
+              <span>Memuat transaksi...</span>
+            </div>
+          </div>
+        ) : null}
+
+        {grouped.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
           <p className="text-sm font-medium text-slate-900">
             {hasActiveFilters
@@ -470,18 +513,28 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
             <div className="flex justify-center pt-1">
               <button
                 type="button"
+                disabled={isFiltering}
                 onClick={() =>
                   updateQuery({ limit: String(data.limit + 30) })
                 }
-                className="inline-flex h-10 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Muat lebih banyak ({data.totalCount - data.items.length}{" "}
-                lainnya)
+                {isFiltering ? (
+                  <Loader2
+                    className="size-3.5 animate-spin"
+                    strokeWidth={1.75}
+                  />
+                ) : null}
+                <span>
+                  Muat lebih banyak ({data.totalCount - data.items.length}{" "}
+                  lainnya)
+                </span>
               </button>
             </div>
           ) : null}
         </div>
       )}
+      </div>
 
       {/* Modal Tambah / Edit / Hapus Transaksi */}
       <TransactionFormModal

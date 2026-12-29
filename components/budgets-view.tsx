@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Loader2,
   Pencil,
   Plus,
   Trash2,
@@ -217,6 +218,7 @@ export function BudgetsView({ data }: { data: MonthlyBudgetsData }) {
 
   const [isCopying, startCopy] = useTransition();
   const [isDeleting, startDelete] = useTransition();
+  const [isNavigating, startNavTransition] = useTransition();
 
   useEffect(() => {
     if (!formOpen && !deleteTarget) return;
@@ -243,7 +245,9 @@ export function BudgetsView({ data }: { data: MonthlyBudgetsData }) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("year", String(nextYear));
     params.set("month", String(nextMonth));
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    startNavTransition(() => {
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    });
   }
 
   function openCreateModal() {
@@ -323,8 +327,14 @@ export function BudgetsView({ data }: { data: MonthlyBudgetsData }) {
             >
               <ChevronLeft className="size-4" strokeWidth={1.5} />
             </button>
-            <span className="min-w-[132px] px-2 text-center text-xs font-medium text-slate-900">
-              {data.periodLabel}
+            <span className="inline-flex min-w-[132px] items-center justify-center gap-1.5 px-2 text-center text-xs font-medium text-slate-900">
+              {isNavigating ? (
+                <Loader2
+                  className="size-3.5 animate-spin text-slate-500"
+                  strokeWidth={1.75}
+                />
+              ) : null}
+              <span>{data.periodLabel}</span>
             </span>
             <button
               type="button"
@@ -444,7 +454,24 @@ export function BudgetsView({ data }: { data: MonthlyBudgetsData }) {
       </section>
 
       {/* Daftar Anggaran per Kategori */}
-      {data.items.length === 0 ? (
+      <div className="relative">
+        {isNavigating ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-slate-50/60 pt-14 backdrop-blur-[1px]"
+          >
+            <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700">
+              <Loader2
+                className="size-4 animate-spin text-slate-700"
+                strokeWidth={1.75}
+              />
+              <span>Memuat anggaran...</span>
+            </div>
+          </div>
+        ) : null}
+
+        {data.items.length === 0 ? (
         <section className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
           <p className="text-sm font-medium text-slate-900">
             Belum ada batas anggaran di {data.periodLabel}
@@ -618,6 +645,7 @@ export function BudgetsView({ data }: { data: MonthlyBudgetsData }) {
           </ul>
         </section>
       )}
+      </div>
 
       {/* Modal Tambah / Edit Anggaran */}
       <div

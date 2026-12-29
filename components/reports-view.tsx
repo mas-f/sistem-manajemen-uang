@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Download, Printer } from "lucide-react";
+import { Download, Loader2, Printer } from "lucide-react";
 import type {
   CategoryBreakdownItem,
   ReportData,
@@ -98,6 +98,7 @@ export function ReportsView({
   const [showCustomInputs, setShowCustomInputs] = useState(
     data.preset === "custom"
   );
+  const [isFiltering, startFilterTransition] = useTransition();
 
   function buildQueryString(overrides: Record<string, string | null>): string {
     const params = new URLSearchParams(searchParams.toString());
@@ -118,7 +119,9 @@ export function ReportsView({
     }
     setShowCustomInputs(false);
     const qs = buildQueryString({ preset, from: null, to: null });
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    startFilterTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   }
 
   function handleApplyCustomRange(event: React.FormEvent<HTMLFormElement>) {
@@ -129,12 +132,16 @@ export function ReportsView({
       from: customFrom,
       to: customTo,
     });
-    router.replace(`${pathname}?${qs}`, { scroll: false });
+    startFilterTransition(() => {
+      router.replace(`${pathname}?${qs}`, { scroll: false });
+    });
   }
 
   function handleWalletChange(walletId: string) {
     const qs = buildQueryString({ wallet: walletId || null });
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    startFilterTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   }
 
   // URL export mengikuti filter aktif saat ini
@@ -275,6 +282,24 @@ export function ReportsView({
         ) : null}
       </div>
 
+      {/* Konten Laporan + Indikator Loading Transisi */}
+      <div className="relative space-y-8 md:space-y-10">
+        {isFiltering ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-slate-50/60 pt-20 backdrop-blur-[1px]"
+          >
+            <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700">
+              <Loader2
+                className="size-4 animate-spin text-slate-700"
+                strokeWidth={1.75}
+              />
+              <span>Memuat laporan...</span>
+            </div>
+          </div>
+        ) : null}
+
       {/* Strip Ringkasan Periode */}
       <section
         aria-label="Ringkasan arus kas laporan"
@@ -381,6 +406,7 @@ export function ReportsView({
             emptyText="Belum ada pemasukan pada periode ini."
           />
         </section>
+      </div>
       </div>
     </div>
   );
