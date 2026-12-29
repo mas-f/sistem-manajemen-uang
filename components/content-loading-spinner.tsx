@@ -9,7 +9,7 @@ export function ContentLoadingSpinner({
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[320px] w-full flex-col items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white px-6 py-12"
+      className="flex min-h-80 w-full flex-col items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white px-6 py-12"
     >
       <Loader2
         className="size-6 animate-spin text-slate-700"

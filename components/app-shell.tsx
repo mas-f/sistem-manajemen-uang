@@ -32,11 +32,22 @@ export interface AppUser {
 
 interface AppShellProps {
   user: AppUser;
-  pageTitle: string;
+  pageTitle?: string;
   periodLabel?: string;
   formOptions?: TransactionFormOptions;
   children: ReactNode;
 }
+
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "Beranda",
+  "/riwayat": "Riwayat",
+  "/dompet": "Dompet",
+  "/kategori": "Kategori",
+  "/anggaran": "Anggaran",
+  "/utang-piutang": "Utang & Piutang",
+  "/berulang": "Berulang",
+  "/laporan": "Laporan",
+};
 
 const DESKTOP_NAV = [
   { href: "/", label: "Beranda", icon: Home, ready: true },
@@ -97,6 +108,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const resolvedTitle = pageTitle ?? ROUTE_TITLES[pathname] ?? "ARUS";
   const [moreOpen, setMoreOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [quickTxOpen, setQuickTxOpen] = useState(false);
@@ -227,7 +239,7 @@ export function AppShell({
       {/* Mobile Top Bar (< md) */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden">
         <span className="text-base font-semibold tracking-[-0.02em] text-slate-900">
-          {pageTitle}
+          {resolvedTitle}
         </span>
         {periodLabel ? (
           <span className="text-xs font-medium text-slate-600">

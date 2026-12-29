@@ -4,15 +4,14 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getRecurringRulesOverview } from "@/lib/recurring";
 import { getTransactionFormOptions } from "@/lib/transactions";
-import { AppShell } from "@/components/app-shell";
 import { RecurringView } from "@/components/recurring-view";
-import { RecurringSkeleton } from "@/components/recurring-skeleton";
+import { ContentLoadingSpinner } from "@/components/content-loading-spinner";
 
 export const metadata: Metadata = {
   title: "Transaksi Berulang",
 };
 
-async function AuthenticatedRecurring() {
+async function RecurringContent() {
   const session = await auth();
   if (!session?.user?.id) {
     redirect("/login");
@@ -23,27 +22,15 @@ async function AuthenticatedRecurring() {
     getTransactionFormOptions(session.user.id),
   ]);
 
-  return (
-    <AppShell
-      user={{
-        id: session.user.id,
-        name: session.user.name ?? null,
-        email: session.user.email ?? null,
-        image: session.user.image ?? null,
-      }}
-      pageTitle="Berulang"
-      periodLabel={`${overview.activeCount} aktif`}
-      formOptions={formOptions}
-    >
-      <RecurringView overview={overview} options={formOptions} />
-    </AppShell>
-  );
+  return <RecurringView overview={overview} options={formOptions} />;
 }
 
 export default function BerulangPage() {
   return (
-    <Suspense fallback={<RecurringSkeleton />}>
-      <AuthenticatedRecurring />
+    <Suspense
+      fallback={<ContentLoadingSpinner label="Memuat jadwal berulang..." />}
+    >
+      <RecurringContent />
     </Suspense>
   );
 }

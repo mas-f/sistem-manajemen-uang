@@ -3,15 +3,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { TransactionType } from "@/app/generated/prisma/enums";
 import { auth } from "@/auth";
-import {
-  getHistoryPageData,
-  getTransactionFormOptions,
-  type TransactionFormOptions,
-} from "@/lib/transactions";
-import { formatJakartaMonthYear, getJakartaYearMonth } from "@/lib/date";
-import { AppShell } from "@/components/app-shell";
+import { getHistoryPageData } from "@/lib/transactions";
+import { getJakartaYearMonth } from "@/lib/date";
 import { HistoryView } from "@/components/history-view";
-import { HistorySkeleton } from "@/components/history-skeleton";
 import { ContentLoadingSpinner } from "@/components/content-loading-spinner";
 
 export const metadata: Metadata = {
@@ -81,7 +75,7 @@ async function HistoryContent({
   );
 }
 
-async function AuthenticatedHistory({
+async function HistoryPageInner({
   searchParams,
 }: {
   searchParams: Promise<RiwayatSearchParams>;
@@ -91,12 +85,7 @@ async function AuthenticatedHistory({
     redirect("/login");
   }
 
-  const [sp, formOptions]: [RiwayatSearchParams, TransactionFormOptions] =
-    await Promise.all([
-      searchParams,
-      getTransactionFormOptions(session.user.id),
-    ]);
-
+  const sp = await searchParams;
   const nowJakarta = getJakartaYearMonth();
   const parsedYear = sp.year ? Number.parseInt(sp.year, 10) : NaN;
   const parsedMonth = sp.month ? Number.parseInt(sp.month, 10) : NaN;
@@ -116,37 +105,24 @@ async function AuthenticatedHistory({
   const search = sp.q ?? "";
   const limit = Number.isFinite(parsedLimit) ? parsedLimit : undefined;
 
-  const periodLabel = formatJakartaMonthYear(year, month);
   const suspenseKey = `${year}-${month}-${typeFilter}-${walletId}-${categoryId}-${search}-${limit ?? 30}`;
 
   return (
-    <AppShell
-      user={{
-        id: session.user.id,
-        name: session.user.name ?? null,
-        email: session.user.email ?? null,
-        image: session.user.image ?? null,
-      }}
-      pageTitle="Riwayat"
-      periodLabel={periodLabel}
-      formOptions={formOptions}
+    <Suspense
+      key={suspenseKey}
+      fallback={<ContentLoadingSpinner label="Memuat riwayat transaksi..." />}
     >
-      <Suspense
-        key={suspenseKey}
-        fallback={<ContentLoadingSpinner label="Memuat riwayat transaksi..." />}
-      >
-        <HistoryContent
-          userId={session.user.id}
-          year={year}
-          month={month}
-          typeFilter={typeFilter}
-          walletId={walletId}
-          categoryId={categoryId}
-          search={search}
-          limit={limit}
-        />
-      </Suspense>
-    </AppShell>
+      <HistoryContent
+        userId={session.user.id}
+        year={year}
+        month={month}
+        typeFilter={typeFilter}
+        walletId={walletId}
+        categoryId={categoryId}
+        search={search}
+        limit={limit}
+      />
+    </Suspense>
   );
 }
 
@@ -156,8 +132,10 @@ export default function RiwayatPage({
   searchParams: Promise<RiwayatSearchParams>;
 }) {
   return (
-    <Suspense fallback={<HistorySkeleton />}>
-      <AuthenticatedHistory searchParams={searchParams} />
+    <Suspense
+      fallback={<ContentLoadingSpinner label="Memuat riwayat transaksi..." />}
+    >
+      <HistoryPageInner searchParams={searchParams} />
     </Suspense>
   );
 }

@@ -205,7 +205,7 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
             >
               <ChevronLeft className="size-4" strokeWidth={1.5} />
             </button>
-            <span className="min-w-[132px] px-2 text-center text-xs font-medium text-slate-900">
+            <span className="min-w-33 px-2 text-center text-xs font-medium text-slate-900">
               {data.periodLabel}
             </span>
             <button
@@ -392,148 +392,148 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
         ) : null}
 
         {grouped.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
-          <p className="text-sm font-medium text-slate-900">
-            {hasActiveFilters
-              ? "Tidak ada transaksi yang cocok"
-              : `Belum ada transaksi di ${data.periodLabel}`}
-          </p>
-          <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
-            {hasActiveFilters
-              ? "Coba ubah kata kunci pencarian atau reset filter untuk melihat seluruh catatan bulan ini."
-              : "Catat uang masuk, pengeluaran harian, atau transfer antar dompet untuk mulai mengisi buku besar Anda."}
-          </p>
-          <div className="mt-5">
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
-              >
-                <RotateCcw className="size-3.5" strokeWidth={1.5} />
-                <span>Reset filter</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-              >
-                <Plus className="size-4" strokeWidth={1.75} />
-                <span>Catat transaksi</span>
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            {grouped.map((group, groupIndex) => (
-              <div key={group.key}>
-                <div
-                  className={cn(
-                    "flex items-center justify-between bg-slate-50/80 px-4 py-2",
-                    groupIndex === 0
-                      ? "border-b border-slate-200"
-                      : "border-y border-slate-200"
-                  )}
+          <div className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
+            <p className="text-sm font-medium text-slate-900">
+              {hasActiveFilters
+                ? "Tidak ada transaksi yang cocok"
+                : `Belum ada transaksi di ${data.periodLabel}`}
+            </p>
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+              {hasActiveFilters
+                ? "Coba ubah kata kunci pencarian atau reset filter untuk melihat seluruh catatan bulan ini."
+                : "Catat uang masuk, pengeluaran harian, atau transfer antar dompet untuk mulai mengisi buku besar Anda."}
+            </p>
+            <div className="mt-5">
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
                 >
-                  <span className="text-xs font-medium text-slate-600">
-                    {group.label}
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-slate-600">
-                    {group.net > 0
-                      ? `+${formatRupiah(group.net)}`
-                      : formatRupiah(group.net)}
-                  </span>
-                </div>
-
-                <ul className="divide-y divide-slate-200">
-                  {group.items.map((tx) => {
-                    const title =
-                      tx.type === "TRANSFER"
-                        ? `${tx.walletName} → ${tx.destinationWalletName ?? "Dompet"}`
-                        : (tx.categoryName ?? "Tanpa kategori");
-
-                    const metaParts: string[] = [];
-                    if (tx.type !== "TRANSFER") {
-                      metaParts.push(tx.walletName);
-                    } else if (tx.adminFee > 0) {
-                      metaParts.push(
-                        `Biaya admin ${formatRupiah(tx.adminFee)}`
-                      );
-                    }
-                    if (tx.note) {
-                      metaParts.push(tx.note);
-                    }
-
-                    return (
-                      <li key={tx.id}>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(tx)}
-                          className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-slate-50 md:h-[52px]"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <TransactionIcon type={tx.type} />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-slate-900">
-                                {title}
-                              </p>
-                              {metaParts.length > 0 ? (
-                                <p className="truncate text-xs text-slate-500">
-                                  {metaParts.join(" · ")}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <span
-                            className={cn(
-                              "shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums",
-                              tx.type === "INCOME"
-                                ? "text-emerald-700"
-                                : tx.type === "EXPENSE"
-                                  ? "text-rose-700"
-                                  : "text-slate-600"
-                            )}
-                          >
-                            {formatSignedRupiah(tx.amount, tx.type)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          {data.hasMore ? (
-            <div className="flex justify-center pt-1">
-              <button
-                type="button"
-                disabled={isFiltering}
-                onClick={() =>
-                  updateQuery({ limit: String(data.limit + 30) })
-                }
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isFiltering ? (
-                  <Loader2
-                    className="size-3.5 animate-spin"
-                    strokeWidth={1.75}
-                  />
-                ) : null}
-                <span>
-                  Muat lebih banyak ({data.totalCount - data.items.length}{" "}
-                  lainnya)
-                </span>
-              </button>
+                  <RotateCcw className="size-3.5" strokeWidth={1.5} />
+                  <span>Reset filter</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+                >
+                  <Plus className="size-4" strokeWidth={1.75} />
+                  <span>Catat transaksi</span>
+                </button>
+              )}
             </div>
-          ) : null}
-        </div>
-      )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+              {grouped.map((group, groupIndex) => (
+                <div key={group.key}>
+                  <div
+                    className={cn(
+                      "flex items-center justify-between bg-slate-50/80 px-4 py-2",
+                      groupIndex === 0
+                        ? "border-b border-slate-200"
+                        : "border-y border-slate-200"
+                    )}
+                  >
+                    <span className="text-xs font-medium text-slate-600">
+                      {group.label}
+                    </span>
+                    <span className="font-mono text-xs tabular-nums text-slate-600">
+                      {group.net > 0
+                        ? `+${formatRupiah(group.net)}`
+                        : formatRupiah(group.net)}
+                    </span>
+                  </div>
+
+                  <ul className="divide-y divide-slate-200">
+                    {group.items.map((tx) => {
+                      const title =
+                        tx.type === "TRANSFER"
+                          ? `${tx.walletName} → ${tx.destinationWalletName ?? "Dompet"}`
+                          : (tx.categoryName ?? "Tanpa kategori");
+
+                      const metaParts: string[] = [];
+                      if (tx.type !== "TRANSFER") {
+                        metaParts.push(tx.walletName);
+                      } else if (tx.adminFee > 0) {
+                        metaParts.push(
+                          `Biaya admin ${formatRupiah(tx.adminFee)}`
+                        );
+                      }
+                      if (tx.note) {
+                        metaParts.push(tx.note);
+                      }
+
+                      return (
+                        <li key={tx.id}>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(tx)}
+                            className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-slate-50 md:h-13"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <TransactionIcon type={tx.type} />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {title}
+                                </p>
+                                {metaParts.length > 0 ? (
+                                  <p className="truncate text-xs text-slate-500">
+                                    {metaParts.join(" · ")}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <span
+                              className={cn(
+                                "shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums",
+                                tx.type === "INCOME"
+                                  ? "text-emerald-700"
+                                  : tx.type === "EXPENSE"
+                                    ? "text-rose-700"
+                                    : "text-slate-600"
+                              )}
+                            >
+                              {formatSignedRupiah(tx.amount, tx.type)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {data.hasMore ? (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  disabled={isFiltering}
+                  onClick={() =>
+                    updateQuery({ limit: String(data.limit + 30) })
+                  }
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isFiltering ? (
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      strokeWidth={1.75}
+                    />
+                  ) : null}
+                  <span>
+                    Muat lebih banyak ({data.totalCount - data.items.length}{" "}
+                    lainnya)
+                  </span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+        )}
       </div>
 
       {/* Modal Tambah / Edit / Hapus Transaksi */}

@@ -327,7 +327,7 @@ export function BudgetsView({ data }: { data: MonthlyBudgetsData }) {
             >
               <ChevronLeft className="size-4" strokeWidth={1.5} />
             </button>
-            <span className="inline-flex min-w-[132px] items-center justify-center gap-1.5 px-2 text-center text-xs font-medium text-slate-900">
+            <span className="inline-flex min-w-33 items-center justify-center gap-1.5 px-2 text-center text-xs font-medium text-slate-900">
               {isNavigating ? (
                 <Loader2
                   className="size-3.5 animate-spin text-slate-500"
@@ -472,179 +472,179 @@ export function BudgetsView({ data }: { data: MonthlyBudgetsData }) {
         ) : null}
 
         {data.items.length === 0 ? (
-        <section className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
-          <p className="text-sm font-medium text-slate-900">
-            Belum ada batas anggaran di {data.periodLabel}
-          </p>
-          <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
-            Tetapkan batas pengeluaran bulanan per kategori untuk memantau
-            penggunaan dana secara tenang dan terukur.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            {canAddMore ? (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-              >
-                <Plus className="size-4" strokeWidth={1.75} />
-                <span>Atur anggaran pertama</span>
-              </button>
-            ) : (
-              <Link
-                href="/kategori"
-                className="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
-              >
-                Kelola kategori
-              </Link>
-            )}
+          <section className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
+            <p className="text-sm font-medium text-slate-900">
+              Belum ada batas anggaran di {data.periodLabel}
+            </p>
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+              Tetapkan batas pengeluaran bulanan per kategori untuk memantau
+              penggunaan dana secara tenang dan terukur.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              {canAddMore ? (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+                >
+                  <Plus className="size-4" strokeWidth={1.75} />
+                  <span>Atur anggaran pertama</span>
+                </button>
+              ) : (
+                <Link
+                  href="/kategori"
+                  className="inline-flex h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+                >
+                  Kelola kategori
+                </Link>
+              )}
 
-            {canCopyFromPrev ? (
-              <button
-                type="button"
-                disabled={isCopying}
-                onClick={handleCopyPreviousMonth}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Copy className="size-4" strokeWidth={1.5} />
-                <span>
-                  {isCopying
-                    ? "Menyalin..."
-                    : `Salin dari ${data.previousPeriodLabel}`}
-                </span>
-              </button>
-            ) : null}
-          </div>
-        </section>
-      ) : (
-        <section aria-label="Rincian anggaran per kategori" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold tracking-[-0.01em] text-slate-900">
-              Rincian per kategori
-            </h2>
-            <span className="text-xs text-slate-500">
-              Urut berdasarkan persentase tertinggi
-            </span>
-          </div>
+              {canCopyFromPrev ? (
+                <button
+                  type="button"
+                  disabled={isCopying}
+                  onClick={handleCopyPreviousMonth}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Copy className="size-4" strokeWidth={1.5} />
+                  <span>
+                    {isCopying
+                      ? "Menyalin..."
+                      : `Salin dari ${data.previousPeriodLabel}`}
+                  </span>
+                </button>
+              ) : null}
+            </div>
+          </section>
+        ) : (
+          <section aria-label="Rincian anggaran per kategori" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold tracking-[-0.01em] text-slate-900">
+                Rincian per kategori
+              </h2>
+              <span className="text-xs text-slate-500">
+                Urut berdasarkan persentase tertinggi
+              </span>
+            </div>
 
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-            {data.items.map((item) => (
-              <li
-                key={item.id}
-                className="space-y-2.5 px-4 py-4 transition-colors hover:bg-slate-50/70 sm:px-5"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <CategoryIcon name={item.categoryIcon} />
-                    <span className="truncate text-sm font-medium text-slate-900">
-                      {item.categoryName}
+            <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+              {data.items.map((item) => (
+                <li
+                  key={item.id}
+                  className="space-y-2.5 px-4 py-4 transition-colors hover:bg-slate-50/70 sm:px-5"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <CategoryIcon name={item.categoryIcon} />
+                      <span className="truncate text-sm font-medium text-slate-900">
+                        {item.categoryName}
+                      </span>
+                      {item.status === "exceeded" ? (
+                        <span className="shrink-0 text-[11px] font-medium text-rose-700">
+                          Lewat batas
+                        </span>
+                      ) : item.status === "warning" ? (
+                        <span className="shrink-0 text-[11px] font-medium text-amber-700">
+                          Mendekati batas
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                      <div className="text-right font-mono text-xs tabular-nums sm:text-sm">
+                        <span
+                          className={cn(
+                            "font-medium",
+                            item.status === "exceeded"
+                              ? "text-rose-700"
+                              : "text-slate-900"
+                          )}
+                        >
+                          {formatRupiah(item.spentAmount)}
+                        </span>
+                        <span className="text-slate-400"> / </span>
+                        <span className="text-slate-600">
+                          {formatRupiah(item.limitAmount)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-0.5 border-l border-slate-200 pl-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          aria-label={`Ubah anggaran ${item.categoryName}`}
+                          title="Ubah batas anggaran"
+                          className="flex size-8 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        >
+                          <Pencil className="size-3.5" strokeWidth={1.5} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(item)}
+                          aria-label={`Hapus anggaran ${item.categoryName}`}
+                          title="Hapus anggaran"
+                          className="flex size-8 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <Trash2 className="size-3.5" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar Tipis (DESIGN.md §4.4) */}
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all duration-200",
+                        getProgressBarFillClass(item.status)
+                      )}
+                      style={{ width: `${Math.min(item.percentage, 100)}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs">
+                    <span
+                      className={cn(
+                        item.remainingAmount < 0
+                          ? "font-medium text-rose-700"
+                          : "text-slate-500"
+                      )}
+                    >
+                      {item.remainingAmount < 0 ? (
+                        <>
+                          Melebihi{" "}
+                          <span className="font-mono tabular-nums">
+                            {formatRupiah(Math.abs(item.remainingAmount))}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          Sisa{" "}
+                          <span className="font-mono tabular-nums">
+                            {formatRupiah(item.remainingAmount)}
+                          </span>
+                        </>
+                      )}
                     </span>
-                    {item.status === "exceeded" ? (
-                      <span className="shrink-0 text-[11px] font-medium text-rose-700">
-                        Lewat batas
-                      </span>
-                    ) : item.status === "warning" ? (
-                      <span className="shrink-0 text-[11px] font-medium text-amber-700">
-                        Mendekati batas
-                      </span>
-                    ) : null}
+
+                    <span
+                      className={cn(
+                        "font-mono font-medium tabular-nums",
+                        item.status === "exceeded"
+                          ? "text-rose-700"
+                          : item.status === "warning"
+                            ? "text-amber-700"
+                            : "text-slate-600"
+                      )}
+                    >
+                      {item.percentage}%
+                    </span>
                   </div>
-
-                  <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                    <div className="text-right font-mono text-xs tabular-nums sm:text-sm">
-                      <span
-                        className={cn(
-                          "font-medium",
-                          item.status === "exceeded"
-                            ? "text-rose-700"
-                            : "text-slate-900"
-                        )}
-                      >
-                        {formatRupiah(item.spentAmount)}
-                      </span>
-                      <span className="text-slate-400"> / </span>
-                      <span className="text-slate-600">
-                        {formatRupiah(item.limitAmount)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-0.5 border-l border-slate-200 pl-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(item)}
-                        aria-label={`Ubah anggaran ${item.categoryName}`}
-                        title="Ubah batas anggaran"
-                        className="flex size-8 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        <Pencil className="size-3.5" strokeWidth={1.5} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(item)}
-                        aria-label={`Hapus anggaran ${item.categoryName}`}
-                        title="Hapus anggaran"
-                        className="flex size-8 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-700"
-                      >
-                        <Trash2 className="size-3.5" strokeWidth={1.5} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Progress Bar Tipis (DESIGN.md §4.4) */}
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all duration-200",
-                      getProgressBarFillClass(item.status)
-                    )}
-                    style={{ width: `${Math.min(item.percentage, 100)}%` }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between text-xs">
-                  <span
-                    className={cn(
-                      item.remainingAmount < 0
-                        ? "font-medium text-rose-700"
-                        : "text-slate-500"
-                    )}
-                  >
-                    {item.remainingAmount < 0 ? (
-                      <>
-                        Melebihi{" "}
-                        <span className="font-mono tabular-nums">
-                          {formatRupiah(Math.abs(item.remainingAmount))}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        Sisa{" "}
-                        <span className="font-mono tabular-nums">
-                          {formatRupiah(item.remainingAmount)}
-                        </span>
-                      </>
-                    )}
-                  </span>
-
-                  <span
-                    className={cn(
-                      "font-mono font-medium tabular-nums",
-                      item.status === "exceeded"
-                        ? "text-rose-700"
-                        : item.status === "warning"
-                          ? "text-amber-700"
-                          : "text-slate-600"
-                    )}
-                  >
-                    {item.percentage}%
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
       {/* Modal Tambah / Edit Anggaran */}

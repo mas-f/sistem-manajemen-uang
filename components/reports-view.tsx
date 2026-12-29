@@ -205,7 +205,7 @@ export function ReportsView({
                   type="button"
                   onClick={() => handlePresetSelect(p.value)}
                   className={cn(
-                    "h-8 cursor-pointer rounded-[4px] px-3 text-xs font-medium transition-colors",
+                    "h-8 cursor-pointer rounded-sm px-3 text-xs font-medium transition-colors",
                     active
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -300,113 +300,113 @@ export function ReportsView({
           </div>
         ) : null}
 
-      {/* Strip Ringkasan Periode */}
-      <section
-        aria-label="Ringkasan arus kas laporan"
-        className="grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0"
-      >
-        <div className="py-4 md:pr-6">
-          <p className="text-xs font-medium text-slate-600">Total pemasukan</p>
-          <p className="mt-1 font-mono text-xl leading-[1.2] font-medium tracking-[-0.02em] tabular-nums text-emerald-700">
-            {data.summary.income > 0
-              ? `+${formatRupiah(data.summary.income)}`
-              : formatRupiah(0)}
-          </p>
-        </div>
-
-        <div className="py-4 md:px-6">
-          <p className="text-xs font-medium text-slate-600">Total pengeluaran</p>
-          <p className="mt-1 font-mono text-xl leading-[1.2] font-medium tracking-[-0.02em] tabular-nums text-rose-700">
-            {data.summary.expense > 0
-              ? `-${formatRupiah(data.summary.expense)}`
-              : formatRupiah(0)}
-          </p>
-        </div>
-
-        <div className="py-4 md:pl-6">
-          <p className="text-xs font-medium text-slate-600">Arus bersih</p>
-          <p
-            className={cn(
-              "mt-1 font-mono text-xl leading-[1.2] font-medium tracking-[-0.02em] tabular-nums",
-              data.summary.net > 0
-                ? "text-emerald-700"
-                : data.summary.net < 0
-                  ? "text-rose-700"
-                  : "text-slate-900"
-            )}
-          >
-            {data.summary.net > 0
-              ? `+${formatRupiah(data.summary.net)}`
-              : formatRupiah(data.summary.net)}
-          </p>
-        </div>
-      </section>
-
-      {/* Grafik 1 — Arus Kas Bulanan */}
-      <section aria-labelledby="heading-grafik-arus" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2
-            id="heading-grafik-arus"
-            className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
-          >
-            Arus kas bulanan
-          </h2>
-          <span className="text-xs text-slate-500">
-            {data.summary.transactionCount} transaksi tercatat
-          </span>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white p-5 md:p-6">
-          <CashflowChart data={data.monthlySeries} />
-        </div>
-      </section>
-
-      {/* Grafik 2 — Rincian Pengeluaran & Pemasukan per Kategori (Horizontal Bar Monokrom) */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Strip Ringkasan Periode */}
         <section
-          aria-labelledby="heading-pengeluaran-kat"
-          className="space-y-3 lg:col-span-7"
+          aria-label="Ringkasan arus kas laporan"
+          className="grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0"
         >
+          <div className="py-4 md:pr-6">
+            <p className="text-xs font-medium text-slate-600">Total pemasukan</p>
+            <p className="mt-1 font-mono text-xl leading-[1.2] font-medium tracking-[-0.02em] tabular-nums text-emerald-700">
+              {data.summary.income > 0
+                ? `+${formatRupiah(data.summary.income)}`
+                : formatRupiah(0)}
+            </p>
+          </div>
+
+          <div className="py-4 md:px-6">
+            <p className="text-xs font-medium text-slate-600">Total pengeluaran</p>
+            <p className="mt-1 font-mono text-xl leading-[1.2] font-medium tracking-[-0.02em] tabular-nums text-rose-700">
+              {data.summary.expense > 0
+                ? `-${formatRupiah(data.summary.expense)}`
+                : formatRupiah(0)}
+            </p>
+          </div>
+
+          <div className="py-4 md:pl-6">
+            <p className="text-xs font-medium text-slate-600">Arus bersih</p>
+            <p
+              className={cn(
+                "mt-1 font-mono text-xl leading-[1.2] font-medium tracking-[-0.02em] tabular-nums",
+                data.summary.net > 0
+                  ? "text-emerald-700"
+                  : data.summary.net < 0
+                    ? "text-rose-700"
+                    : "text-slate-900"
+              )}
+            >
+              {data.summary.net > 0
+                ? `+${formatRupiah(data.summary.net)}`
+                : formatRupiah(data.summary.net)}
+            </p>
+          </div>
+        </section>
+
+        {/* Grafik 1 — Arus Kas Bulanan */}
+        <section aria-labelledby="heading-grafik-arus" className="space-y-3">
           <div className="flex items-center justify-between">
             <h2
-              id="heading-pengeluaran-kat"
+              id="heading-grafik-arus"
               className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
             >
-              Pengeluaran per kategori
+              Arus kas bulanan
             </h2>
-            <span className="font-mono text-xs tabular-nums text-slate-500">
-              {formatRupiah(data.summary.expense)}
+            <span className="text-xs text-slate-500">
+              {data.summary.transactionCount} transaksi tercatat
             </span>
           </div>
 
-          <CategoryBarList
-            items={data.expenseByCategory}
-            emptyText="Belum ada pengeluaran pada periode ini."
-          />
-        </section>
-
-        <section
-          aria-labelledby="heading-pemasukan-kat"
-          className="space-y-3 lg:col-span-5"
-        >
-          <div className="flex items-center justify-between">
-            <h2
-              id="heading-pemasukan-kat"
-              className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
-            >
-              Pemasukan per kategori
-            </h2>
-            <span className="font-mono text-xs tabular-nums text-slate-500">
-              {formatRupiah(data.summary.income)}
-            </span>
+          <div className="rounded-lg border border-slate-200 bg-white p-5 md:p-6">
+            <CashflowChart data={data.monthlySeries} />
           </div>
-
-          <CategoryBarList
-            items={data.incomeByCategory}
-            emptyText="Belum ada pemasukan pada periode ini."
-          />
         </section>
-      </div>
+
+        {/* Grafik 2 — Rincian Pengeluaran & Pemasukan per Kategori (Horizontal Bar Monokrom) */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <section
+            aria-labelledby="heading-pengeluaran-kat"
+            className="space-y-3 lg:col-span-7"
+          >
+            <div className="flex items-center justify-between">
+              <h2
+                id="heading-pengeluaran-kat"
+                className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
+              >
+                Pengeluaran per kategori
+              </h2>
+              <span className="font-mono text-xs tabular-nums text-slate-500">
+                {formatRupiah(data.summary.expense)}
+              </span>
+            </div>
+
+            <CategoryBarList
+              items={data.expenseByCategory}
+              emptyText="Belum ada pengeluaran pada periode ini."
+            />
+          </section>
+
+          <section
+            aria-labelledby="heading-pemasukan-kat"
+            className="space-y-3 lg:col-span-5"
+          >
+            <div className="flex items-center justify-between">
+              <h2
+                id="heading-pemasukan-kat"
+                className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
+              >
+                Pemasukan per kategori
+              </h2>
+              <span className="font-mono text-xs tabular-nums text-slate-500">
+                {formatRupiah(data.summary.income)}
+              </span>
+            </div>
+
+            <CategoryBarList
+              items={data.incomeByCategory}
+              emptyText="Belum ada pemasukan pada periode ini."
+            />
+          </section>
+        </div>
       </div>
     </div>
   );
