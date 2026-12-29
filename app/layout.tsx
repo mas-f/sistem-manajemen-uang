@@ -24,10 +24,6 @@ export const metadata: Metadata = {
   },
   description:
     "ARUS — Aplikasi pencatatan arus kas pribadi yang tenang untuk memantau dompet, transaksi, dan anggaran bulanan.",
-  icons: {
-    icon: "/logo-tanpa-text.png",
-    apple: "/logo-tanpa-text.png",
-  },
 };
 
 export const viewport: Viewport = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDownLeft,
@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   Plus,
   RotateCcw,
   Search,
@@ -97,6 +98,7 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
   const [searchInput, setSearchInput] = useState(initialFilters.search);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<TransactionRecord | null>(null);
+  const [isFiltering, startFilterTransition] = useTransition();
   const isFirstSearchRender = useRef(true);
 
   function updateQuery(updates: Record<string, string | null>) {
@@ -109,8 +111,10 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
       }
     }
     const queryString = params.toString();
-    router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-      scroll: false,
+    startFilterTransition(() => {
+      router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+        scroll: false,
+      });
     });
   }
 
@@ -201,7 +205,7 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
             >
               <ChevronLeft className="size-4" strokeWidth={1.5} />
             </button>
-            <span className="min-w-[132px] px-2 text-center text-xs font-medium text-slate-900">
+            <span className="min-w-33 px-2 text-center text-xs font-medium text-slate-900">
               {data.periodLabel}
             </span>
             <button
@@ -270,10 +274,17 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {/* Pencarian Catatan */}
           <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
-              strokeWidth={1.5}
-            />
+            {isFiltering ? (
+              <Loader2
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-slate-600"
+                strokeWidth={1.75}
+              />
+            ) : (
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+                strokeWidth={1.5}
+              />
+            )}
             <input
               type="search"
               value={searchInput}
@@ -332,156 +343,198 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
           </select>
         </div>
 
-        {hasActiveFilters ? (
+        {hasActiveFilters || isFiltering ? (
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Menampilkan {data.totalCount} transaksi sesuai filter</span>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex cursor-pointer items-center gap-1 font-medium text-slate-700 hover:text-slate-900"
-            >
-              <RotateCcw className="size-3" strokeWidth={1.5} />
-              <span>Reset filter</span>
-            </button>
+            <span className="inline-flex items-center gap-2">
+              {isFiltering ? (
+                <>
+                  <Loader2
+                    className="size-3.5 animate-spin text-slate-600"
+                    strokeWidth={1.75}
+                  />
+                  <span>Memuat hasil...</span>
+                </>
+              ) : (
+                `Menampilkan ${data.totalCount} transaksi sesuai filter`
+              )}
+            </span>
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                disabled={isFiltering}
+                onClick={handleResetFilters}
+                className="inline-flex cursor-pointer items-center gap-1 font-medium text-slate-700 hover:text-slate-900 disabled:opacity-50"
+              >
+                <RotateCcw className="size-3" strokeWidth={1.5} />
+                <span>Reset filter</span>
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
 
       {/* Daftar Transaksi Dikelompokkan Per Tanggal */}
-      {grouped.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
-          <p className="text-sm font-medium text-slate-900">
-            {hasActiveFilters
-              ? "Tidak ada transaksi yang cocok"
-              : `Belum ada transaksi di ${data.periodLabel}`}
-          </p>
-          <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
-            {hasActiveFilters
-              ? "Coba ubah kata kunci pencarian atau reset filter untuk melihat seluruh catatan bulan ini."
-              : "Catat uang masuk, pengeluaran harian, atau transfer antar dompet untuk mulai mengisi buku besar Anda."}
-          </p>
-          <div className="mt-5">
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
-              >
-                <RotateCcw className="size-3.5" strokeWidth={1.5} />
-                <span>Reset filter</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-              >
-                <Plus className="size-4" strokeWidth={1.75} />
-                <span>Catat transaksi</span>
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            {grouped.map((group, groupIndex) => (
-              <div key={group.key}>
-                <div
-                  className={cn(
-                    "flex items-center justify-between bg-slate-50/80 px-4 py-2",
-                    groupIndex === 0
-                      ? "border-b border-slate-200"
-                      : "border-y border-slate-200"
-                  )}
-                >
-                  <span className="text-xs font-medium text-slate-600">
-                    {group.label}
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-slate-600">
-                    {group.net > 0
-                      ? `+${formatRupiah(group.net)}`
-                      : formatRupiah(group.net)}
-                  </span>
-                </div>
-
-                <ul className="divide-y divide-slate-200">
-                  {group.items.map((tx) => {
-                    const title =
-                      tx.type === "TRANSFER"
-                        ? `${tx.walletName} → ${tx.destinationWalletName ?? "Dompet"}`
-                        : (tx.categoryName ?? "Tanpa kategori");
-
-                    const metaParts: string[] = [];
-                    if (tx.type !== "TRANSFER") {
-                      metaParts.push(tx.walletName);
-                    } else if (tx.adminFee > 0) {
-                      metaParts.push(
-                        `Biaya admin ${formatRupiah(tx.adminFee)}`
-                      );
-                    }
-                    if (tx.note) {
-                      metaParts.push(tx.note);
-                    }
-
-                    return (
-                      <li key={tx.id}>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(tx)}
-                          className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-slate-50 md:h-[52px]"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <TransactionIcon type={tx.type} />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-slate-900">
-                                {title}
-                              </p>
-                              {metaParts.length > 0 ? (
-                                <p className="truncate text-xs text-slate-500">
-                                  {metaParts.join(" · ")}
-                                </p>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <span
-                            className={cn(
-                              "shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums",
-                              tx.type === "INCOME"
-                                ? "text-emerald-700"
-                                : tx.type === "EXPENSE"
-                                  ? "text-rose-700"
-                                  : "text-slate-600"
-                            )}
-                          >
-                            {formatSignedRupiah(tx.amount, tx.type)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          {data.hasMore ? (
-            <div className="flex justify-center pt-1">
-              <button
-                type="button"
-                onClick={() =>
-                  updateQuery({ limit: String(data.limit + 30) })
-                }
-                className="inline-flex h-10 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
-              >
-                Muat lebih banyak ({data.totalCount - data.items.length}{" "}
-                lainnya)
-              </button>
+      <div className="relative">
+        {isFiltering ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-slate-50/60 pt-16 backdrop-blur-[1px]"
+          >
+            <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700">
+              <Loader2
+                className="size-4 animate-spin text-slate-700"
+                strokeWidth={1.75}
+              />
+              <span>Memuat transaksi...</span>
             </div>
-          ) : null}
-        </div>
-      )}
+          </div>
+        ) : null}
+
+        {grouped.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-slate-300 bg-white/50 p-10 text-center">
+            <p className="text-sm font-medium text-slate-900">
+              {hasActiveFilters
+                ? "Tidak ada transaksi yang cocok"
+                : `Belum ada transaksi di ${data.periodLabel}`}
+            </p>
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+              {hasActiveFilters
+                ? "Coba ubah kata kunci pencarian atau reset filter untuk melihat seluruh catatan bulan ini."
+                : "Catat uang masuk, pengeluaran harian, atau transfer antar dompet untuk mulai mengisi buku besar Anda."}
+            </p>
+            <div className="mt-5">
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                >
+                  <RotateCcw className="size-3.5" strokeWidth={1.5} />
+                  <span>Reset filter</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+                >
+                  <Plus className="size-4" strokeWidth={1.75} />
+                  <span>Catat transaksi</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+              {grouped.map((group, groupIndex) => (
+                <div key={group.key}>
+                  <div
+                    className={cn(
+                      "flex items-center justify-between bg-slate-50/80 px-4 py-2",
+                      groupIndex === 0
+                        ? "border-b border-slate-200"
+                        : "border-y border-slate-200"
+                    )}
+                  >
+                    <span className="text-xs font-medium text-slate-600">
+                      {group.label}
+                    </span>
+                    <span className="font-mono text-xs tabular-nums text-slate-600">
+                      {group.net > 0
+                        ? `+${formatRupiah(group.net)}`
+                        : formatRupiah(group.net)}
+                    </span>
+                  </div>
+
+                  <ul className="divide-y divide-slate-200">
+                    {group.items.map((tx) => {
+                      const title =
+                        tx.type === "TRANSFER"
+                          ? `${tx.walletName} → ${tx.destinationWalletName ?? "Dompet"}`
+                          : (tx.categoryName ?? "Tanpa kategori");
+
+                      const metaParts: string[] = [];
+                      if (tx.type !== "TRANSFER") {
+                        metaParts.push(tx.walletName);
+                      } else if (tx.adminFee > 0) {
+                        metaParts.push(
+                          `Biaya admin ${formatRupiah(tx.adminFee)}`
+                        );
+                      }
+                      if (tx.note) {
+                        metaParts.push(tx.note);
+                      }
+
+                      return (
+                        <li key={tx.id}>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(tx)}
+                            className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-slate-50 md:h-13"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <TransactionIcon type={tx.type} />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-slate-900">
+                                  {title}
+                                </p>
+                                {metaParts.length > 0 ? (
+                                  <p className="truncate text-xs text-slate-500">
+                                    {metaParts.join(" · ")}
+                                  </p>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            <span
+                              className={cn(
+                                "shrink-0 text-right font-mono text-sm font-medium tracking-[-0.02em] tabular-nums",
+                                tx.type === "INCOME"
+                                  ? "text-emerald-700"
+                                  : tx.type === "EXPENSE"
+                                    ? "text-rose-700"
+                                    : "text-slate-600"
+                              )}
+                            >
+                              {formatSignedRupiah(tx.amount, tx.type)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {data.hasMore ? (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  disabled={isFiltering}
+                  onClick={() =>
+                    updateQuery({ limit: String(data.limit + 30) })
+                  }
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isFiltering ? (
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      strokeWidth={1.75}
+                    />
+                  ) : null}
+                  <span>
+                    Muat lebih banyak ({data.totalCount - data.items.length}{" "}
+                    lainnya)
+                  </span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
 
       {/* Modal Tambah / Edit / Hapus Transaksi */}
       <TransactionFormModal
