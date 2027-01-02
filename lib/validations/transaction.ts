@@ -43,6 +43,16 @@ export const transactionInputSchema = z
       .max(200, "Catatan maksimal 200 karakter.")
       .optional()
       .transform((val) => (val && val.length > 0 ? val : null)),
+    receiptUrl: z
+      .string()
+      .trim()
+      .max(500, "URL bukti transaksi terlalu panjang.")
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : null))
+      .refine(
+        (val) => val === null || val.startsWith("https://"),
+        "URL bukti transaksi tidak valid."
+      ),
   })
   .superRefine((data, ctx) => {
     if (data.type === TransactionType.TRANSFER) {

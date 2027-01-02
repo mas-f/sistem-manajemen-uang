@@ -84,6 +84,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
         destinationWalletId: true,
         categoryId: true,
         note: true,
+        receiptUrl: true,
         occurredAt: true,
         wallet: { select: { name: true } },
         destinationWallet: { select: { name: true } },
@@ -119,6 +120,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
     categoryId: tx.categoryId,
     categoryName: tx.category?.name ?? null,
     note: tx.note,
+    receiptUrl: tx.receiptUrl,
     occurredAt: tx.occurredAt.toISOString(),
     occurredDateKey: getJakartaDateKey(tx.occurredAt),
   }));

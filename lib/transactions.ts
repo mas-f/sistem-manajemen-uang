@@ -46,6 +46,7 @@ export interface TransactionRecord {
   categoryId: string | null;
   categoryName: string | null;
   note: string | null;
+  receiptUrl: string | null;
   occurredAt: string;
   occurredDateKey: string;
 }
@@ -173,6 +174,7 @@ export async function getHistoryPageData(
           destinationWalletId: true,
           categoryId: true,
           note: true,
+          receiptUrl: true,
           occurredAt: true,
           wallet: { select: { name: true } },
           destinationWallet: { select: { name: true } },
@@ -233,6 +235,7 @@ export async function getHistoryPageData(
     categoryId: tx.categoryId,
     categoryName: tx.category?.name ?? null,
     note: tx.note,
+    receiptUrl: tx.receiptUrl,
     occurredAt: tx.occurredAt.toISOString(),
     occurredDateKey: getJakartaDateKey(tx.occurredAt),
   }));

@@ -6,6 +6,10 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getJakartaDateKey } from "@/lib/date";
 import {
+  deleteReceiptBlobSafely,
+  isOwnedReceiptBlobUrl,
+} from "@/lib/blob";
+import {
   transactionInputSchema,
   type TransactionFormInput,
 } from "@/lib/validations/transaction";
@@ -109,6 +113,10 @@ export async function createTransactionAction(
   const data = parsed.data;
   const isTransfer = data.type === TransactionType.TRANSFER;
 
+  if (data.receiptUrl && !isOwnedReceiptBlobUrl(data.receiptUrl, userId)) {
+    return { ok: false, error: "URL bukti transaksi tidak valid." };
+  }
+
   const relationError = await validateOwnedRelations(userId, {
     type: data.type,
     walletId: data.walletId,
@@ -131,6 +139,7 @@ export async function createTransactionAction(
         destinationWalletId: isTransfer ? data.destinationWalletId : null,
         categoryId: isTransfer ? null : data.categoryId,
         note: data.note,
+        receiptUrl: data.receiptUrl,
         occurredAt: parseJakartaDateInput(data.occurredAt),
       },
     });
@@ -164,7 +173,7 @@ export async function updateTransactionAction(
 
   const existing = await prisma.transaction.findFirst({
     where: { id: transactionId, userId },
-    select: { id: true, occurredAt: true },
+    select: { id: true, occurredAt: true, receiptUrl: true },
   });
 
   if (!existing) {
@@ -182,6 +191,10 @@ export async function updateTransactionAction(
 
   const data = parsed.data;
   const isTransfer = data.type === TransactionType.TRANSFER;
+
+  if (data.receiptUrl && !isOwnedReceiptBlobUrl(data.receiptUrl, userId)) {
+    return { ok: false, error: "URL bukti transaksi tidak valid." };
+  }
 
   const relationError = await validateOwnedRelations(userId, {
     type: data.type,
@@ -212,9 +225,15 @@ export async function updateTransactionAction(
         destinationWalletId: isTransfer ? data.destinationWalletId : null,
         categoryId: isTransfer ? null : data.categoryId,
         note: data.note,
+        receiptUrl: data.receiptUrl,
         occurredAt,
       },
     });
+
+    // Hapus file bukti lama di Vercel Blob jika diganti atau dihapus
+    if (existing.receiptUrl && existing.receiptUrl !== data.receiptUrl) {
+      await deleteReceiptBlobSafely(existing.receiptUrl, userId);
+    }
 
     revalidatePath("/");
     revalidatePath("/riwayat");
@@ -243,12 +262,21 @@ export async function deleteTransactionAction(
   }
 
   try {
-    const result = await prisma.transaction.deleteMany({
+    const existing = await prisma.transaction.findFirst({
+      where: { id: transactionId, userId },
+      select: { id: true, receiptUrl: true },
+    });
+
+    if (!existing) {
+      return { ok: false, error: "Transaksi tidak ditemukan." };
+    }
+
+    await prisma.transaction.deleteMany({
       where: { id: transactionId, userId },
     });
 
-    if (result.count === 0) {
-      return { ok: false, error: "Transaksi tidak ditemukan." };
+    if (existing.receiptUrl) {
+      await deleteReceiptBlobSafely(existing.receiptUrl, userId);
     }
 
     revalidatePath("/");
