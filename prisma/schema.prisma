@@ -175,6 +175,7 @@ model Transaction {
   destinationWalletId     String?
   categoryId              String?
   note                    String?
+  receiptUrl              String?
   occurredAt              DateTime
   recurringRuleId         String?
   recurringOccurrenceDate DateTime?

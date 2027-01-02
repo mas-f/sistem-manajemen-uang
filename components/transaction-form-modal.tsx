@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Trash2, Wallet, X } from "lucide-react";
+import {
+  ExternalLink,
+  ImagePlus,
+  Loader2,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { TransactionType } from "@/app/generated/prisma/enums";
 import type {
@@ -22,6 +29,12 @@ import {
   updateTransactionAction,
 } from "@/app/actions/transaction";
 
+const MAX_RECEIPT_BYTES = 1 * 1024 * 1024; // 1 MB
+
+function toReceiptProxyUrl(blobUrl: string): string {
+  return `/api/receipts?url=${encodeURIComponent(blobUrl)}`;
+}
+
 interface TransactionFormModalProps {
   open: boolean;
   onClose: () => void;
@@ -35,12 +48,25 @@ const TYPE_TABS: Array<{ type: TransactionType; label: string }> = [
   { type: "TRANSFER", label: "Transfer" },
 ];
 
+async function cleanupUnsavedBlob(url: string) {
+  try {
+    await fetch("/api/upload/receipt", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+  } catch {
+    // Abaikan kegagalan cleanup non-kritis
+  }
+}
+
 interface TransactionFormBodyProps {
   open: boolean;
   onClose: () => void;
   options: TransactionFormOptions;
   editingTransaction: TransactionRecord | null;
   onRequestDelete: () => void;
+  onOpenPreview: (url: string) => void;
   isDeleting: boolean;
 }
 
@@ -50,6 +76,7 @@ function TransactionFormBody({
   options,
   editingTransaction,
   onRequestDelete,
+  onOpenPreview,
   isDeleting,
 }: TransactionFormBodyProps) {
   const firstWalletId = options.wallets[0]?.id ?? "";
@@ -83,13 +110,31 @@ function TransactionFormBody({
     editingTransaction?.occurredDateKey ?? getJakartaDateKey(new Date())
   );
   const [note, setNote] = useState(editingTransaction?.note ?? "");
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(
+    editingTransaction?.receiptUrl ?? null
+  );
+  const [unsavedUploadedUrl, setUnsavedUploadedUrl] = useState<string | null>(
+    null
+  );
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, startSubmit] = useTransition();
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const filteredCategories = options.categories.filter((c) =>
     type === "INCOME" ? c.type === "INCOME" : c.type === "EXPENSE"
   );
   const canTransfer = options.wallets.length >= 2;
+
+  function handleCancel() {
+    if (unsavedUploadedUrl) {
+      void cleanupUnsavedBlob(unsavedUploadedUrl);
+      setUnsavedUploadedUrl(null);
+    }
+    onClose();
+  }
 
   function handleTypeChange(nextType: TransactionType) {
     setType(nextType);
@@ -118,9 +163,78 @@ function TransactionFormBody({
     }
   }
 
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setUploadError(null);
+
+    const mime = file.type.toLowerCase();
+    if (!mime.startsWith("image/") || mime === "image/svg+xml") {
+      setUploadError(
+        "Hanya file gambar (JPG, PNG, WebP, GIF, dll.) yang diizinkan. PDF tidak didukung."
+      );
+      return;
+    }
+
+    if (file.size > MAX_RECEIPT_BYTES) {
+      setUploadError("Ukuran gambar melebihi batas maksimal 1 MB.");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/upload/receipt", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = (await response.json()) as {
+        ok?: boolean;
+        url?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !result.ok || !result.url) {
+        setUploadError(result.error ?? "Gagal mengunggah gambar.");
+        return;
+      }
+
+      // Jika sebelumnya sudah upload gambar baru di sesi form ini, bersihkan yang lama
+      if (unsavedUploadedUrl) {
+        void cleanupUnsavedBlob(unsavedUploadedUrl);
+      }
+
+      setReceiptUrl(result.url);
+      setUnsavedUploadedUrl(result.url);
+    } catch {
+      setUploadError("Gagal menghubungi server saat mengunggah gambar.");
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  function handleRemoveReceipt() {
+    setUploadError(null);
+    if (unsavedUploadedUrl && receiptUrl === unsavedUploadedUrl) {
+      void cleanupUnsavedBlob(unsavedUploadedUrl);
+      setUnsavedUploadedUrl(null);
+    }
+    setReceiptUrl(null);
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
+
+    if (isUploading) {
+      setFormError("Tunggu proses unggah gambar selesai.");
+      return;
+    }
 
     const parsedAmount = parseNumericInput(amountDisplay);
     if (parsedAmount <= 0) {
@@ -156,6 +270,7 @@ function TransactionFormBody({
       categoryId: type === "TRANSFER" ? "" : categoryId,
       occurredAt,
       note: note.trim(),
+      receiptUrl: receiptUrl ?? "",
     };
 
     startSubmit(async () => {
@@ -168,6 +283,8 @@ function TransactionFormBody({
         return;
       }
 
+      // Sudah tersimpan di DB, jangan dihapus saat modal ditutup
+      setUnsavedUploadedUrl(null);
       toast.success(
         editingTransaction
           ? "Transaksi berhasil diperbarui."
@@ -234,7 +351,7 @@ function TransactionFormBody({
           dompet.{" "}
           <Link
             href="/dompet"
-            onClick={onClose}
+            onClick={handleCancel}
             className="font-medium text-slate-900 underline underline-offset-2"
           >
             Tambah dompet
@@ -390,6 +507,95 @@ function TransactionFormBody({
               />
             </div>
           </div>
+
+          {/* Bukti Transaksi (Gambar saja, maks. 1 MB) */}
+          <div>
+            <span className="mb-1.5 block text-xs font-medium text-slate-700">
+              Bukti transaksi (opsional)
+            </span>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            {isUploading ? (
+              <div className="flex h-14 items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-600">
+                <Loader2
+                  className="size-4 animate-spin text-slate-600"
+                  strokeWidth={1.75}
+                />
+                <span>Mengunggah gambar...</span>
+              </div>
+            ) : receiptUrl ? (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-white p-2.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={toReceiptProxyUrl(receiptUrl)}
+                    alt="Preview bukti transaksi"
+                    className="size-12 shrink-0 rounded border border-slate-200 object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-900">
+                      Bukti terlampir
+                    </p>
+                    <button
+                      type="button"
+                      tabIndex={open ? 0 : -1}
+                      onClick={() => onOpenPreview(receiptUrl)}
+                      className="mt-0.5 cursor-pointer text-xs text-slate-600 underline underline-offset-2 hover:text-slate-900"
+                    >
+                      Lihat ukuran penuh
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    tabIndex={open ? 0 : -1}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex h-8 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    Ganti
+                  </button>
+                  <button
+                    type="button"
+                    tabIndex={open ? 0 : -1}
+                    onClick={handleRemoveReceipt}
+                    aria-label="Hapus bukti transaksi"
+                    title="Hapus bukti"
+                    className="flex size-8 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <X className="size-4" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                tabIndex={open ? 0 : -1}
+                onClick={() => fileInputRef.current?.click()}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50/50 px-3 py-3.5 text-xs text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900"
+              >
+                <ImagePlus className="size-4 text-slate-400" strokeWidth={1.5} />
+                <span>Unggah foto struk / bukti (gambar, maks. 1 MB)</span>
+              </button>
+            )}
+
+            {uploadError ? (
+              <p
+                role="alert"
+                className="mt-1.5 text-xs text-rose-700"
+              >
+                {uploadError}
+              </p>
+            ) : null}
+          </div>
         </>
       )}
 
@@ -408,7 +614,7 @@ function TransactionFormBody({
           <button
             type="button"
             tabIndex={open ? 0 : -1}
-            disabled={isSubmitting || isDeleting}
+            disabled={isSubmitting || isDeleting || isUploading}
             onClick={onRequestDelete}
             className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -423,8 +629,8 @@ function TransactionFormBody({
           <button
             type="button"
             tabIndex={open ? 0 : -1}
-            disabled={isSubmitting}
-            onClick={onClose}
+            disabled={isSubmitting || isUploading}
+            onClick={handleCancel}
             className="inline-flex h-10 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Batal
@@ -432,7 +638,11 @@ function TransactionFormBody({
           <button
             type="submit"
             tabIndex={open ? 0 : -1}
-            disabled={isSubmitting || (type === "TRANSFER" && !canTransfer)}
+            disabled={
+              isSubmitting ||
+              isUploading ||
+              (type === "TRANSFER" && !canTransfer)
+            }
             className="inline-flex h-10 cursor-pointer items-center justify-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting
@@ -454,12 +664,17 @@ export function TransactionFormModal({
   editingTransaction = null,
 }: TransactionFormModalProps) {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDeleting, startDelete] = useTransition();
 
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      if (previewUrl) {
+        setPreviewUrl(null);
+        return;
+      }
       if (deleteConfirmOpen) {
         if (!isDeleting) setDeleteConfirmOpen(false);
         return;
@@ -468,7 +683,7 @@ export function TransactionFormModal({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, deleteConfirmOpen, isDeleting, onClose]);
+  }, [open, previewUrl, deleteConfirmOpen, isDeleting, onClose]);
 
   function handleConfirmDelete() {
     if (!editingTransaction) return;
@@ -505,6 +720,7 @@ export function TransactionFormModal({
           onClick={() => {
             if (!isDeleting) {
               setDeleteConfirmOpen(false);
+              setPreviewUrl(null);
               onClose();
             }
           }}
@@ -534,6 +750,7 @@ export function TransactionFormModal({
               tabIndex={open ? 0 : -1}
               onClick={() => {
                 setDeleteConfirmOpen(false);
+                setPreviewUrl(null);
                 onClose();
               }}
               aria-label="Tutup form transaksi"
@@ -580,16 +797,68 @@ export function TransactionFormModal({
               open={open}
               onClose={() => {
                 setDeleteConfirmOpen(false);
+                setPreviewUrl(null);
                 onClose();
               }}
               options={options}
               editingTransaction={editingTransaction}
               onRequestDelete={() => setDeleteConfirmOpen(true)}
+              onOpenPreview={(url) => setPreviewUrl(url)}
               isDeleting={isDeleting}
             />
           )}
         </div>
       </div>
+
+      {/* Lightbox Preview Bukti Transaksi */}
+      {previewUrl ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau bukti transaksi"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+        >
+          <div
+            aria-hidden="true"
+            onClick={() => setPreviewUrl(null)}
+            className="fixed inset-0 bg-slate-900/60"
+          />
+          <div className="relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+              <span className="text-sm font-medium text-slate-900">
+                Bukti transaksi
+              </span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={toReceiptProxyUrl(previewUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                >
+                  <ExternalLink className="size-3.5" strokeWidth={1.5} />
+                  <span>Buka tab baru</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewUrl(null)}
+                  aria-label="Tutup pratinjau"
+                  className="flex size-8 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <X className="size-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-1 items-center justify-center overflow-auto bg-slate-50 p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={toReceiptProxyUrl(previewUrl)}
+                alt="Bukti transaksi ukuran penuh"
+                className="max-h-[75dvh] w-auto rounded object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Dialog Konfirmasi Hapus Transaksi */}
       <div

@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
+  Paperclip,
   Plus,
   RotateCcw,
   Search,
@@ -477,9 +478,18 @@ export function HistoryView({ data, initialFilters }: HistoryViewProps) {
                             <div className="flex min-w-0 items-center gap-3">
                               <TransactionIcon type={tx.type} />
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-medium text-slate-900">
-                                  {title}
-                                </p>
+                                <div className="flex items-center gap-1.5">
+                                  <p className="truncate text-sm font-medium text-slate-900">
+                                    {title}
+                                  </p>
+                                  {tx.receiptUrl ? (
+                                    <Paperclip
+                                      aria-label="Memiliki bukti transaksi"
+                                      className="size-3.5 shrink-0 text-slate-400"
+                                      strokeWidth={1.5}
+                                    />
+                                  ) : null}
+                                </div>
                                 {metaParts.length > 0 ? (
                                   <p className="truncate text-xs text-slate-500">
                                     {metaParts.join(" · ")}
